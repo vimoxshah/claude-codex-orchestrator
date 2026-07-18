@@ -1,7 +1,6 @@
 # escalate — escalation / independent second opinion
-# Layered over your base ~/.codex/config.toml via:  codex exec --profile escalate
-# Turnkey: sets reasoning effort only and inherits your base model — no edits needed.
-# Ideal lane to pin a *different* model for a genuinely fresh take.
-# To pin a specific model for this lane, uncomment and set it:
-# model = "your-model-name"
+# Selected with:  codex exec --profile escalate
+# Overlays this file on your base ~/.codex/config.toml.
+model = "gpt-5.6"
+# For a genuinely fresh take, pin a *different* model here (any your account exposes).
 model_reasoning_effort = "high"

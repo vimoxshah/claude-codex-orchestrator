@@ -1,6 +1,5 @@
 # hard — hard / uncertain implementation
-# Layered over your base ~/.codex/config.toml via:  codex exec --profile hard
-# Turnkey: sets reasoning effort only and inherits your base model — no edits needed.
-# To pin a specific model for this lane, uncomment and set it:
-# model = "your-model-name"
+# Selected with:  codex exec --profile hard
+# Overlays this file on your base ~/.codex/config.toml.
+model = "gpt-5.6"
 model_reasoning_effort = "high"

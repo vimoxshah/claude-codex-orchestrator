@@ -1,0 +1,6 @@
+# Base Codex config for claude-codex-orchestrator.
+# `codex login` creates ~/.codex/config.toml with your auth. Make sure these two
+# keys are set there (merge them in if missing) — the profiles override effort per lane.
+
+model = "gpt-5.6"                    # current OpenAI Codex flagship; swap for another model your account exposes
+model_reasoning_effort = "medium"   # default effort when no --profile is passed

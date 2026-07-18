@@ -8,9 +8,9 @@ You (Claude, in Claude Code) are the **orchestrator**. You plan, decompose, disp
 
 ## Model lanes (codex profiles)
 
-Each dispatch lane is a **codex profile** — a `~/.codex/<name>.config.toml` layered over your base user config via `codex exec --profile <name>` (base keeps your provider + trust levels; the profile overrides model and/or effort). The ready-to-use profiles ship in [`codex-profiles/`](codex-profiles/) — by default each sets only the **reasoning effort** and inherits your base model, so the set works on any Codex account with no edits. Claude selects **one profile per packet and verifies the result** — no recursive `multi_agent_v2` spawning.
+Each dispatch lane is a **codex profile** — a `~/.codex/<name>.config.toml` layered over your base user config via `codex exec --profile <name>` (base keeps your provider + trust levels; the profile pins model + effort). The complete, ready-to-run profiles ship in [`codex-profiles/`](codex-profiles/) — each pins `gpt-5.6` (the current OpenAI Codex flagship) and a per-lane **reasoning effort**. Copy them into `~/.codex/` and it runs as-is; change a profile's `model` line to use a different model. Claude selects **one profile per packet and verifies the result** — no recursive `multi_agent_v2` spawning.
 
-| Profile        | Effort (over base)    | Lane                                              |
+| Profile        | Effort · gpt-5.6      | Lane                                              |
 | -------------- | --------------------- | ------------------------------------------------- |
 | `daily`    | medium  | Normal implementation (heavy, multi-file) — daily driver |
 | `hard`     | high    | Hard / uncertain implementation                   |
@@ -97,8 +97,8 @@ These lanes live **machine-globally under `~/.codex/` (per developer, not versio
 
 Your base `~/.codex/config.toml` (created by `codex login`) sets your `model`, a default `model_reasoning_effort`, and your `model_provider` — and should **not** enable `multi_agent_v2`. The profiles layer on top of it:
 
-- **Six profiles** in [`codex-profiles/`](codex-profiles/) — copy them into `~/.codex/`: `daily` (effort medium), `hard` (high), `review` (high), `rescue` (xhigh), `mech` (low), `escalate` (high). Each layers over base via `--profile <name>` and, by default, sets only `model_reasoning_effort` — inheriting your base model. Uncomment `model` in a profile to pin a different model for that lane.
+- **Six profiles** in [`codex-profiles/`](codex-profiles/) — copy them into `~/.codex/`: `daily` (gpt-5.6 · medium), `hard` (gpt-5.6 · high), `review` (gpt-5.6 · high), `rescue` (gpt-5.6 · xhigh), `mech` (gpt-5.6 · low), `escalate` (gpt-5.6 · high). Each layers over base via `--profile <name>`, pinning `model` + `model_reasoning_effort`. Change a profile's `model` line to route that lane to a different model.
 - **One opt-in delegation profile** `~/.codex/orchestrated.config.toml` — carries `[features.multi_agent_v2]` (`tool_namespace = "agents"`) + `[agents]` (`max_depth = 1`, `max_threads = 3`) + root `model_reasoning_effort = "medium"`. Active only under `--profile orchestrated`.
 - **Three subagent definitions** `~/.codex/agents/<name>.toml` (flat keys: `name`, `description`, `model`, `model_reasoning_effort`, `sandbox_mode`, `developer_instructions`) — `fast-worker` (fast·medium, workspace-write), `impl-worker` (frontier·high, workspace-write), `reviewer` (frontier·high, read-only). Inert unless the `orchestrated` profile activates the feature.
 
-Precedence: inline `-c` flag > `--profile` file > base `~/.codex/config.toml`. No repo-level `.codex/config.toml` is needed (this repo's `.codex/` holds only `hooks.json`). The profiles are turnkey as shipped (effort-only, base model inherited); if you pin per-lane models, verify each resolves with a quick `codex exec --model <name>` probe.
+Precedence: inline `-c` flag > `--profile` file > base `~/.codex/config.toml`. No repo-level `.codex/config.toml` is needed (this repo's `.codex/` holds only `hooks.json`). The profiles are complete as shipped (`gpt-5.6` + per-lane effort); if you change a lane's model, verify it resolves with a quick `codex exec --model <name>` probe.

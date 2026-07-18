@@ -1,6 +1,5 @@
 # review — code review — run the dispatch with `--sandbox read-only`
-# Layered over your base ~/.codex/config.toml via:  codex exec --profile review
-# Turnkey: sets reasoning effort only and inherits your base model — no edits needed.
-# To pin a specific model for this lane, uncomment and set it:
-# model = "your-model-name"
+# Selected with:  codex exec --profile review
+# Overlays this file on your base ~/.codex/config.toml.
+model = "gpt-5.6"
 model_reasoning_effort = "high"

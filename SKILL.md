@@ -11,9 +11,9 @@ description: Orchestrator/executor split — Claude plans, decomposes, dispatche
 
 ## Model resolution — profile lanes (dispatch failures start here)
 
-Each CLAUDE-CODEX-ROUTING.md lane is a **codex profile** — a `~/.codex/<name>.config.toml` layered over your base config via `codex exec --profile <name>` (base keeps your provider + trust levels; the profile overrides `model` and/or `model_reasoning_effort`). The ready-to-use profiles ship in `codex-profiles/`: by default each sets only the **reasoning effort** and inherits your base model, so the whole set works on any Codex account out of the box. To route a lane to a *different* model — a cheaper one for `mech`, an independent one for `escalate` — uncomment `model` in that profile.
+Each CLAUDE-CODEX-ROUTING.md lane is a **codex profile** — a `~/.codex/<name>.config.toml` layered over your base config via `codex exec --profile <name>` (base keeps your provider + trust levels; the profile pins `model` + `model_reasoning_effort`). The complete, ready-to-run profiles ship in `codex-profiles/` (plus a base `config.base.example.toml`): each pins `gpt-5.6` — the current OpenAI Codex flagship — and a per-lane **reasoning effort**. Copy them into `~/.codex/` and it runs as-is; change a profile's `model` line to use a different model your account exposes.
 
-| Profile      | Effort (over base)     | Lane                                    |
+| Profile      | Effort · gpt-5.6       | Lane                                    |
 | ------------ | ---------------------- | --------------------------------------- |
 | `daily`  | medium   | Normal implementation — daily driver    |
 | `hard`   | high     | Hard / uncertain implementation         |
