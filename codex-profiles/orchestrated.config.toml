@@ -1,0 +1,17 @@
+# orchestrated — opt-in delegated work-order lane (OFF by default)
+# Hands a frozen implement→review chain to Codex in one dispatch by activating
+# multi_agent_v2. The root coordinator (Sol · medium) reads the `description` of each
+# ~/.codex/agents/*.toml, routes to fast-worker / impl-worker to build and reviewer to
+# review, then assembles the final diff. Concurrency is capped (max_depth=1, max_threads=3).
+# Selected with:  codex exec --profile orchestrated
+# Inert unless this profile is passed — the feature is NOT in the base config, so no other
+# lane spawns subagents. Fully reversible: delete this file to remove the lane.
+model = "gpt-5.6-sol"
+model_reasoning_effort = "medium"
+
+[features.multi_agent_v2]
+tool_namespace = "agents"
+
+[agents]
+max_depth = 1
+max_threads = 3
