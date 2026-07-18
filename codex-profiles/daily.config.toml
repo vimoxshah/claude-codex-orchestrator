@@ -1,0 +1,6 @@
+# daily — normal implementation, the everyday driver
+# Layered over your base ~/.codex/config.toml via:  codex exec --profile daily
+# Turnkey: sets reasoning effort only and inherits your base model — no edits needed.
+# To pin a specific model for this lane, uncomment and set it:
+# model = "your-model-name"
+model_reasoning_effort = "medium"

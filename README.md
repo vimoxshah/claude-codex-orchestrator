@@ -29,18 +29,18 @@ The win is moving generation and bulk exploration to the cheap lane while the ex
 
 ## Model lanes
 
-Each lane is a **codex profile** — a `~/.codex/<name>.config.toml` layered over your base config, overriding only `model` + `model_reasoning_effort`. The names below are placeholders — **swap in whatever models your account exposes.**
+Each lane is a **codex profile** — a `~/.codex/<name>.config.toml` layered over your base config via `codex exec --profile <name>`. The ready-to-use profiles ship in [`codex-profiles/`](codex-profiles/): **by default each sets only the reasoning effort and inherits your base Codex model, so the whole set works on any account out of the box** — clone, copy, go.
 
-| Profile    | Tier · Effort              | Use it for                            |
-| ---------- | -------------------------- | ------------------------------------- |
-| `daily`    | `<frontier-model>` medium  | Normal implementation — daily driver  |
-| `hard`     | `<frontier-model>` high    | Hard / uncertain implementation       |
-| `review`   | `<frontier-model>` high    | Code review (`--sandbox read-only`)   |
-| `rescue`   | `<frontier-model>` xhigh   | Stuck-task deep diagnosis             |
-| `mech`     | `<fast-model>` low→med     | Mechanical / rote edits, codemods     |
-| `escalate` | `<escalation-model>` high  | Escalation · 2nd opinion · benchmark  |
+| Profile    | Effort (over your base model) | Use it for                            |
+| ---------- | ----------------------------- | ------------------------------------- |
+| `daily`    | medium                        | Normal implementation — daily driver  |
+| `hard`     | high                          | Hard / uncertain implementation       |
+| `review`   | high                          | Code review (`--sandbox read-only`)   |
+| `rescue`   | xhigh                         | Stuck-task deep diagnosis             |
+| `mech`     | low → med                     | Mechanical / rote edits, codemods     |
+| `escalate` | high                          | Escalation · 2nd opinion · benchmark  |
 
-Planning and plan review are **not** a Codex lane — Claude owns them.
+Want true multi-model routing? Uncomment `model` in a profile to pin a cheaper model for `mech` or an independent one for `escalate`. Planning and plan review are **not** a Codex lane — Claude owns them.
 
 ## Prerequisites
 
@@ -59,7 +59,7 @@ Planning and plan review are **not** a Codex lane — Claude owns them.
 
    > Set up Codex inside this Claude Code environment. Use the official OpenAI Codex plugin that was just installed. Run `/codex:setup`. If Codex CLI is missing, install it. If Codex is installed but not authenticated, ask me to authenticate with my ChatGPT account. After auth is complete, verify that Codex works from inside Claude Code. Then confirm that the `codex:codex-rescue` sub-agent is available. Do not change any project code during setup.
 
-5. **Codex profiles** — create the `~/.codex/<name>.config.toml` profiles referenced by [`ROUTING.md`](ROUTING.md), each overriding only `model` + `model_reasoning_effort` over your base config.
+5. **Codex profiles** — copy the six profiles from [`codex-profiles/`](codex-profiles/) into `~/.codex/`. They're turnkey (effort-only, base model inherited); no editing required.
 
 ## Install the skill
 
@@ -67,6 +67,7 @@ Planning and plan review are **not** a Codex lane — Claude owns them.
 mkdir -p ~/.claude/skills/claude-codex-orchestrator
 cp SKILL.md ~/.claude/skills/claude-codex-orchestrator/SKILL.md
 cp ROUTING.md ~/.claude/CLAUDE-CODEX-ROUTING.md   # then edit to taste
+cp codex-profiles/*.config.toml ~/.codex/          # the 6 lane profiles — turnkey
 ```
 
 A per-repo `<repo>/CLAUDE-CODEX-ROUTING.md` overrides the global one wholesale. Full contract in [`SKILL.md`](SKILL.md); the dispatch table lives in [`ROUTING.md`](ROUTING.md).
@@ -105,7 +106,7 @@ A `daily` packet fails its acceptance criteria twice → Claude reroutes to `har
 
 - This is **separate from** the Claude-native router ([`claude-router`](https://github.com/vimoxshah/claude-router), for routing across Claude model tiers) — never mix the two mechanisms.
 - Dispatch goes through the plugin's `/codex:rescue` command by default; the skill also documents a direct `codex exec` fallback.
-- The `<...-model>` placeholders are illustrative — verify each resolves with a quick `codex exec --model <name>` probe.
+- By default every lane inherits your base Codex model (turnkey). If you pin per-lane models, verify each resolves with a quick `codex exec --model <name>` probe.
 
 ## License
 

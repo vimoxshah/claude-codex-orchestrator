@@ -8,16 +8,16 @@ You (Claude, in Claude Code) are the **orchestrator**. You plan, decompose, disp
 
 ## Model lanes (codex profiles)
 
-This example defines four placeholder model tiers — swap in your own: `<frontier-model>`, `<fast-model>`, `<escalation-model>`, `<cheap-model>`. Each dispatch lane is a **codex profile** — a `~/.codex/<name>.config.toml` layered over the base user config via `codex exec --profile <name>` (base keeps your provider + trust levels; the profile only swaps model + effort). Claude selects **one profile per packet and verifies the result** — no recursive `multi_agent_v2` spawning.
+Each dispatch lane is a **codex profile** — a `~/.codex/<name>.config.toml` layered over your base user config via `codex exec --profile <name>` (base keeps your provider + trust levels; the profile overrides model and/or effort). The ready-to-use profiles ship in [`codex-profiles/`](codex-profiles/) — by default each sets only the **reasoning effort** and inherits your base model, so the set works on any Codex account with no edits. Claude selects **one profile per packet and verifies the result** — no recursive `multi_agent_v2` spawning.
 
-| Profile        | Model · Effort        | Lane                                              |
+| Profile        | Effort (over base)    | Lane                                              |
 | -------------- | --------------------- | ------------------------------------------------- |
-| `daily`    | `<frontier-model>` medium  | Normal implementation (heavy, multi-file) — daily driver |
-| `hard`     | `<frontier-model>` high    | Hard / uncertain implementation                   |
-| `review`   | `<frontier-model>` high    | Code review (dispatch `--sandbox read-only`)      |
-| `rescue`   | `<frontier-model>` xhigh   | Stuck-task deep diagnosis (fresh-eyes unstick)    |
-| `mech`    | `<fast-model>` low→med| Mechanical / rote edits (codemods, boilerplate)   |
-| `escalate`    | `<escalation-model>` high  | Escalation · independent 2nd opinion · benchmark  |
+| `daily`    | medium  | Normal implementation (heavy, multi-file) — daily driver |
+| `hard`     | high    | Hard / uncertain implementation                   |
+| `review`   | high    | Code review (dispatch `--sandbox read-only`)      |
+| `rescue`   | xhigh   | Stuck-task deep diagnosis (fresh-eyes unstick)    |
+| `mech`    | low→med| Mechanical / rote edits (codemods, boilerplate)   |
+| `escalate`    | high  | Escalation · independent 2nd opinion · benchmark  |
 
 The **frontier** model is the workhorse reasoner; the **fast** model is the cheap lane for well-bounded mechanical work where frontier reasoning is overkill; the **escalation** model is *excluded from the default path* (an exclude-until-proven stance) — reach for it only as a reroute target, a second opinion, or an A/B benchmark candidate. Spend effort where errors compound: normal impl at medium, hard impl + review at high, rescue at xhigh.
 
@@ -95,10 +95,10 @@ Rules specific to this lane:
 
 These lanes live **machine-globally under `~/.codex/` (per developer, not version-controlled)** — deliberately, so they're reusable across every repo. This section is their canonical record; recreate them by hand on a new machine from here (nothing is project-scoped except this policy file — Codex `--profile` files resolve against `$CODEX_HOME`, not the repo).
 
-The user-level `~/.codex/config.toml` base sets `model = "<frontier-model>"`, `model_reasoning_effort = "high"`, and your `model_provider` — and deliberately does **not** enable `multi_agent_v2`. Files to recreate:
+Your base `~/.codex/config.toml` (created by `codex login`) sets your `model`, a default `model_reasoning_effort`, and your `model_provider` — and should **not** enable `multi_agent_v2`. The profiles layer on top of it:
 
-- **Six single-model profiles** `~/.codex/<name>.config.toml` — `daily` (frontier·medium), `hard` (frontier·high), `review` (frontier·high), `rescue` (frontier·xhigh), `mech` (fast·low), `escalate` (escalation·high). Each layers over base via `--profile <name>`, overriding only `model` + `model_reasoning_effort`; your configured provider + trust levels inherit from base.
+- **Six profiles** in [`codex-profiles/`](codex-profiles/) — copy them into `~/.codex/`: `daily` (effort medium), `hard` (high), `review` (high), `rescue` (xhigh), `mech` (low), `escalate` (high). Each layers over base via `--profile <name>` and, by default, sets only `model_reasoning_effort` — inheriting your base model. Uncomment `model` in a profile to pin a different model for that lane.
 - **One opt-in delegation profile** `~/.codex/orchestrated.config.toml` — carries `[features.multi_agent_v2]` (`tool_namespace = "agents"`) + `[agents]` (`max_depth = 1`, `max_threads = 3`) + root `model_reasoning_effort = "medium"`. Active only under `--profile orchestrated`.
 - **Three subagent definitions** `~/.codex/agents/<name>.toml` (flat keys: `name`, `description`, `model`, `model_reasoning_effort`, `sandbox_mode`, `developer_instructions`) — `fast-worker` (fast·medium, workspace-write), `impl-worker` (frontier·high, workspace-write), `reviewer` (frontier·high, read-only). Inert unless the `orchestrated` profile activates the feature.
 
-Precedence: inline `-c` flag > `--profile` file > base `~/.codex/config.toml`. No repo-level `.codex/config.toml` is needed (this repo's `.codex/` holds only `hooks.json`). Swap the four `<...-model>` placeholders for the actual model names your account exposes; verify each resolves with a quick `codex exec --model <name>` probe.
+Precedence: inline `-c` flag > `--profile` file > base `~/.codex/config.toml`. No repo-level `.codex/config.toml` is needed (this repo's `.codex/` holds only `hooks.json`). The profiles are turnkey as shipped (effort-only, base model inherited); if you pin per-lane models, verify each resolves with a quick `codex exec --model <name>` probe.

@@ -11,20 +11,20 @@ description: Orchestrator/executor split — Claude plans, decomposes, dispatche
 
 ## Model resolution — profile lanes (dispatch failures start here)
 
-Codex runs against whatever models your account exposes. This example defines four placeholder tiers — swap in your own model names: `<frontier-model>` (heavy reasoning), `<fast-model>` (fast/cheap mechanical), `<escalation-model>` (off-the-default reroute / 2nd opinion), and `<cheap-model>`. Each CLAUDE-CODEX-ROUTING.md lane is realized as a **codex profile**: a `~/.codex/<name>.config.toml` layered over the base config via `codex exec --profile <name>` (base keeps your provider + trust levels; the profile only overrides `model` + `model_reasoning_effort`).
+Each CLAUDE-CODEX-ROUTING.md lane is a **codex profile** — a `~/.codex/<name>.config.toml` layered over your base config via `codex exec --profile <name>` (base keeps your provider + trust levels; the profile overrides `model` and/or `model_reasoning_effort`). The ready-to-use profiles ship in `codex-profiles/`: by default each sets only the **reasoning effort** and inherits your base model, so the whole set works on any Codex account out of the box. To route a lane to a *different* model — a cheaper one for `mech`, an independent one for `escalate` — uncomment `model` in that profile.
 
-| Profile      | Model · Effort         | Lane                                    |
+| Profile      | Effort (over base)     | Lane                                    |
 | ------------ | ---------------------- | --------------------------------------- |
-| `daily`  | `<frontier-model>` medium   | Normal implementation — daily driver    |
-| `hard`   | `<frontier-model>` high     | Hard / uncertain implementation         |
-| `review` | `<frontier-model>` high     | Code review (`--sandbox read-only`)     |
-| `rescue` | `<frontier-model>` xhigh    | Stuck-task deep diagnosis               |
-| `mech`  | `<fast-model>` low→med | Mechanical / rote edits                 |
-| `escalate`  | `<escalation-model>` high   | Escalation · 2nd opinion · benchmark    |
+| `daily`  | medium   | Normal implementation — daily driver    |
+| `hard`   | high     | Hard / uncertain implementation         |
+| `review` | high     | Code review (`--sandbox read-only`)     |
+| `rescue` | xhigh    | Stuck-task deep diagnosis               |
+| `mech`  | low→med | Mechanical / rote edits                 |
+| `escalate`  | high   | Escalation · 2nd opinion · benchmark    |
 
 Rules:
 
-1. **Select the profile CLAUDE-CODEX-ROUTING.md assigns the task class** — `--profile <name>`. Base config default (`<frontier-model>` / `high`) applies only when no profile is passed.
+1. **Select the profile CLAUDE-CODEX-ROUTING.md assigns the task class** — `--profile <name>`. Base config default (your base model / `high`) applies only when no profile is passed.
 2. **Frontier = reasoning workhorse, Fast = fast mechanical lane, Escalation = off the default path** (reroute target / cross-vendor 2nd opinion / benchmark candidate only). Planning and plan review are **not** a Codex lane — Claude owns them.
 3. **Effort override:** a profile sets the lane's default effort; bump per dispatch with `-c model_reasoning_effort="…"` (e.g. `mech` → medium for a larger batch). Inline `-c` wins over the profile.
 4. **If a profile/model/effort flag is rejected, retry once without it** (base defaults), then note the failure here so it's not repeated. Do not silently downgrade to Claude-implements.
@@ -75,7 +75,7 @@ Claude (Fable/Opus) tokens are metered and expensive; Codex is flat-rate, and th
 
 ## Direct-invoke fallback (only when `/codex:rescue` is unavailable)
 
-Shell out via a temp-file prompt — never inline-quote the packet. **Select the lane profile** CLAUDE-CODEX-ROUTING.md assigns (`--profile <name>`); omit it only for a base-default `<frontier-model>`/`high` run. Bump effort or add fast-mode only when the lane needs a deviation:
+Shell out via a temp-file prompt — never inline-quote the packet. **Select the lane profile** CLAUDE-CODEX-ROUTING.md assigns (`--profile <name>`); omit it only for a base-default run (your base model / `high`). Bump effort or add fast-mode only when the lane needs a deviation:
 
 ```bash
 P=$(mktemp); cat >"$P" <<'EOF'

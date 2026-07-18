@@ -1,0 +1,7 @@
+# mech — mechanical / rote edits, codemods, boilerplate
+# Layered over your base ~/.codex/config.toml via:  codex exec --profile mech
+# Turnkey: sets reasoning effort only and inherits your base model — no edits needed.
+# Ideal lane to pin a cheaper model, if your account has one.
+# To pin a specific model for this lane, uncomment and set it:
+# model = "your-model-name"
+model_reasoning_effort = "low"
