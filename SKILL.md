@@ -7,7 +7,7 @@ description: Orchestrator/executor split — Claude plans, decomposes, dispatche
 
 ## Routing precedence
 
-**Dispatch table resolution:** use the **repo-local `<repo>/CLAUDE-CODEX-ROUTING.md` if it exists, else the global `~/.claude/CLAUDE-CODEX-ROUTING.md`.** A per-repo file overrides the global default wholesale — check the repo root first, fall back to global. That table **decides WHICH model/lane gets each task class.** This skill governs the mechanics regardless of lane: model resolution, packet format, verification, timeout ladder, escalation. If neither file exists, the division of labor below applies. (The sibling Claude-model router — `CLAUDE-ROUTING.md` via the `claude-router` skill — is a separate mechanism; never mix the two.)
+**Dispatch table resolution:** use the **repo-local `<repo>/CLAUDE-CODEX-ROUTING.md` if it exists, else the global `~/.claude/CLAUDE-CODEX-ROUTING.md`.** A per-repo file overrides the global default wholesale — check the repo root first, fall back to global. That table **decides WHICH model/lane gets each task class.** This skill governs the mechanics regardless of lane: model resolution, packet format, verification, timeout ladder, escalation. If neither file exists, the division of labor below applies. (The sibling Claude-model router — `CLAUDE-ROUTING.md` via the `claude-router` skill — is a separate mechanism; never mix the two.) Ownership is three non-overlapping decisions: CLAUDE-CODEX-ROUTING.md decides *Claude vs Codex*; the Claude-model router decides *which Claude tier*; this skill's profiles decide *which Codex lane*. A task class claimed by two tables is a routing bug — fix the dispatch table, don't arbitrate per dispatch.
 
 ## Model resolution — profile lanes (dispatch failures start here)
 
@@ -124,7 +124,7 @@ The sole case where Claude writes code stays the trivial-edit exception (< ~5 li
 
 ## Verification (mandatory — never skip): judge the work
 
-Codex's report is **a set of claims, not evidence** — nothing is believed that was not observed. After Codex finishes:
+Codex's report is **a set of claims, not evidence** — nothing is believed that was not observed. Cross-model review is the invariant that makes the cheap lanes safe: the executor's model never gives the accepting verdict on its own work (the orchestrated lane's internal `reviewer` is a same-model first pass, not the verdict) — the verdict below is yours, cross-vendor. After Codex finishes:
 
 1. **Collect the claims.** From its report: what was supposedly done, what was supposedly verified ("tests pass", "build green"), what was supposedly left untouched. Each is a row to prove or refute.
 2. **The diff is ground truth, the report is not.** Run `git diff` + `git status` yourself; compare the touched-file set against the packet's stated scope.
