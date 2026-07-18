@@ -1,4 +1,4 @@
-# CLAUDE-CODEX-ROUTING.md — Codex dispatch policy
+# ROUTING.md — Codex dispatch policy (installs as `CLAUDE-CODEX-ROUTING.md`)
 
 You (Claude, in Claude Code) are the **orchestrator**. You plan, decompose, dispatch, reconcile, and judge. Codex (via the `codex` plugin) is the **executor**. Never invert these roles. Mechanics (packet format, verification, timeout ladder, escalation, profile resolution) live in the `codex-orchestrator` skill — this file decides **who gets what**.
 
@@ -93,12 +93,12 @@ Rules specific to this lane:
 
 ## Config this file assumes
 
-These lanes live **machine-globally under `~/.codex/` (per developer, not version-controlled)** — deliberately, so they're reusable across every repo. This section is their canonical record; recreate them by hand on a new machine from here (nothing is project-scoped except this policy file — Codex `--profile` files resolve against `$CODEX_HOME`, not the repo).
+These lanes live **machine-globally under `~/.codex/` (per developer, not version-controlled)** — deliberately, so they're reusable across every repo. Every file below ships ready-to-run in [`codex-profiles/`](codex-profiles/); copy them into `~/.codex/` (this section is their canonical record if you ever need to recreate one by hand). Nothing is project-scoped except this policy file — Codex `--profile` files resolve against `$CODEX_HOME`, not the repo.
 
 Your base `~/.codex/config.toml` (created by `codex login`) sets your `model`, a default `model_reasoning_effort`, and your `model_provider` — and should **not** enable `multi_agent_v2`. The profiles layer on top of it:
 
 - **Six profiles** in [`codex-profiles/`](codex-profiles/) — copy them into `~/.codex/`: `daily` (gpt-5.6-sol · medium), `hard` (gpt-5.6-sol · high), `review` (gpt-5.6-sol · high), `rescue` (gpt-5.6-sol · xhigh), `mech` (gpt-5.6-luna · low), `escalate` (gpt-5.6-terra · high). Each layers over base via `--profile <name>`, pinning `model` + `model_reasoning_effort`. Change a profile's `model` line to route that lane to a different model.
-- **One opt-in delegation profile** `~/.codex/orchestrated.config.toml` — carries `[features.multi_agent_v2]` (`tool_namespace = "agents"`) + `[agents]` (`max_depth = 1`, `max_threads = 3`) + root `model_reasoning_effort = "medium"`. Active only under `--profile orchestrated`.
-- **Three subagent definitions** `~/.codex/agents/<name>.toml` (flat keys: `name`, `description`, `model`, `model_reasoning_effort`, `sandbox_mode`, `developer_instructions`) — `fast-worker` (luna·medium, workspace-write), `impl-worker` (sol·high, workspace-write), `reviewer` (sol·high, read-only). Inert unless the `orchestrated` profile activates the feature.
+- **One opt-in delegation profile** `orchestrated.config.toml` (→ `~/.codex/`) — carries `[features.multi_agent_v2]` (`tool_namespace = "agents"`) + `[agents]` (`max_depth = 1`, `max_threads = 3`) + root `model = "gpt-5.6-sol"` / `model_reasoning_effort = "medium"`. Active only under `--profile orchestrated`.
+- **Three subagent definitions** `codex-profiles/agents/<name>.toml` (→ `~/.codex/agents/`) with flat keys (`name`, `description`, `model`, `model_reasoning_effort`, `sandbox_mode`, `developer_instructions`) — `fast-worker` (luna·medium, workspace-write), `impl-worker` (sol·high, workspace-write), `reviewer` (sol·high, read-only). Inert unless the `orchestrated` profile activates the feature.
 
 Precedence: inline `-c` flag > `--profile` file > base `~/.codex/config.toml`. No repo-level `.codex/config.toml` is needed (this repo's `.codex/` holds only `hooks.json`). The profiles are complete as shipped (Sol / Luna / Terra + per-lane effort); if you change a lane's model, verify it resolves with a quick `codex exec --model <name>` probe.

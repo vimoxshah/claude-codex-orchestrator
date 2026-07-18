@@ -59,7 +59,7 @@ This is genuine multi-model routing: **Sol** (`gpt-5.6-sol`) does the heavy reas
 
    > Set up Codex inside this Claude Code environment. Use the official OpenAI Codex plugin that was just installed. Run `/codex:setup`. If Codex CLI is missing, install it. If Codex is installed but not authenticated, ask me to authenticate with my ChatGPT account. After auth is complete, verify that Codex works from inside Claude Code. Then confirm that the `codex:codex-rescue` sub-agent is available. Do not change any project code during setup.
 
-5. **Codex profiles** — copy the six profiles from [`codex-profiles/`](codex-profiles/) into `~/.codex/` (they pin OpenAI's Sol / Luna / Terra Codex models + a per-lane effort — ready to run). Make sure your base `~/.codex/config.toml` has a `model` set — see [`codex-profiles/config.base.example.toml`](codex-profiles/config.base.example.toml).
+5. **Codex profiles** — copy the six lane profiles from [`codex-profiles/`](codex-profiles/) into `~/.codex/` (they pin OpenAI's Sol / Luna / Terra Codex models + a per-lane effort — ready to run). The opt-in `orchestrated` lane + its three `agents/` subagents ship alongside them (off by default; see the [install block](#install-the-skill) for the two `cp` lines). Make sure your base `~/.codex/config.toml` has a `model` set — see [`codex-profiles/config.base.example.toml`](codex-profiles/config.base.example.toml).
 
 ## Install the skill
 
@@ -67,7 +67,8 @@ This is genuine multi-model routing: **Sol** (`gpt-5.6-sol`) does the heavy reas
 mkdir -p ~/.claude/skills/claude-codex-orchestrator
 cp SKILL.md ~/.claude/skills/claude-codex-orchestrator/SKILL.md
 cp ROUTING.md ~/.claude/CLAUDE-CODEX-ROUTING.md   # then edit to taste
-cp codex-profiles/*.config.toml ~/.codex/          # the 6 lane profiles (Sol / Luna / Terra + effort)
+cp codex-profiles/*.config.toml ~/.codex/          # 6 lane profiles + opt-in orchestrated (Sol / Luna / Terra + effort)
+mkdir -p ~/.codex/agents && cp codex-profiles/agents/*.toml ~/.codex/agents/   # orchestrated's 3 subagents (only active under --profile orchestrated)
 ```
 
 A per-repo `<repo>/CLAUDE-CODEX-ROUTING.md` overrides the global one wholesale. Full contract in [`SKILL.md`](SKILL.md); the dispatch table lives in [`ROUTING.md`](ROUTING.md).
