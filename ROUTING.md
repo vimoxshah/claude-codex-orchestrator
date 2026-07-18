@@ -1,4 +1,4 @@
-# ROUTING.md — Codex dispatch policy (installs as `CLAUDE-CODEX-ROUTING.md`)
+# Codex dispatch policy (`CLAUDE-CODEX-ROUTING.md`)
 
 You (Claude, in Claude Code) are the **orchestrator**. You plan, decompose, dispatch, reconcile, and judge. Codex (via the `codex` plugin) is the **executor**. Never invert these roles. Mechanics (packet format, verification, timeout ladder, escalation, profile resolution) live in the `codex-orchestrator` skill — this file decides **who gets what**.
 
