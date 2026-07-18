@@ -8,18 +8,18 @@ You (Claude, in Claude Code) are the **orchestrator**. You plan, decompose, disp
 
 ## Model lanes (codex profiles)
 
-Each dispatch lane is a **codex profile** — a `~/.codex/<name>.config.toml` layered over your base user config via `codex exec --profile <name>` (base keeps your provider + trust levels; the profile pins model + effort). The complete, ready-to-run profiles ship in [`codex-profiles/`](codex-profiles/) — each pins `gpt-5.6` (the current OpenAI Codex flagship) and a per-lane **reasoning effort**. Copy them into `~/.codex/` and it runs as-is; change a profile's `model` line to use a different model. Claude selects **one profile per packet and verifies the result** — no recursive `multi_agent_v2` spawning.
+Each dispatch lane is a **codex profile** — a `~/.codex/<name>.config.toml` layered over your base user config via `codex exec --profile <name>` (base keeps your provider + trust levels; the profile pins model + effort). The complete, ready-to-run profiles ship in [`codex-profiles/`](codex-profiles/) — each pins one of OpenAI's three GPT-5.6 Codex models — **Sol** (`gpt-5.6-sol`), **Luna** (`gpt-5.6-luna`), **Terra** (`gpt-5.6-terra`) — and a per-lane **reasoning effort**. All three ship with a ChatGPT Codex sign-in; copy the profiles into `~/.codex/` and it runs as-is. Claude selects **one profile per packet and verifies the result** — no recursive `multi_agent_v2` spawning.
 
 | Profile        | Model · Effort        | Lane                                              |
 | -------------- | --------------------- | ------------------------------------------------- |
-| `daily`        | `gpt-5.6` medium      | Normal implementation (heavy, multi-file) — daily driver |
-| `hard`         | `gpt-5.6` high        | Hard / uncertain implementation                   |
-| `review`       | `gpt-5.6` high        | Code review (dispatch `--sandbox read-only`)      |
-| `rescue`       | `gpt-5.6` xhigh       | Stuck-task deep diagnosis (fresh-eyes unstick)    |
-| `mech`         | `gpt-5.6` low         | Mechanical / rote edits (codemods, boilerplate)   |
-| `escalate`     | `gpt-5.6` high        | Escalation · independent 2nd opinion · benchmark  |
+| `daily`        | `gpt-5.6-sol` medium    | Normal implementation (heavy, multi-file) — daily driver |
+| `hard`         | `gpt-5.6-sol` high      | Hard / uncertain implementation                   |
+| `review`       | `gpt-5.6-sol` high      | Code review (dispatch `--sandbox read-only`)      |
+| `rescue`       | `gpt-5.6-sol` xhigh     | Stuck-task deep diagnosis (fresh-eyes unstick)    |
+| `mech`         | `gpt-5.6-luna` low      | Mechanical / rote edits (codemods, boilerplate)   |
+| `escalate`     | `gpt-5.6-terra` high    | Escalation · independent 2nd opinion · benchmark  |
 
-The **frontier** model is the workhorse reasoner; the **fast** model is the cheap lane for well-bounded mechanical work where frontier reasoning is overkill; the **escalation** model is *excluded from the default path* (an exclude-until-proven stance) — reach for it only as a reroute target, a second opinion, or an A/B benchmark candidate. Spend effort where errors compound: normal impl at medium, hard impl + review at high, rescue at xhigh.
+**Sol** is the workhorse reasoner; **Luna** is the cheap lane for well-bounded mechanical work where Sol's reasoning is overkill; **Terra** (the `escalate` lane) is *kept off the default path* — reach for it only as a reroute target, an independent second opinion, or an A/B benchmark candidate. Spend effort where errors compound: normal impl at medium, hard impl + review at high, rescue at xhigh.
 
 ## Dispatch table
 
@@ -65,7 +65,7 @@ The **only** case where Claude writes the code is the standing trivial-edit exce
 
 ## Delegated work-order lane (`--profile orchestrated`, opt-in — off by default)
 
-For a **large, frozen, self-contained work order** you can hand the whole implement→review chain to Codex in one dispatch. `codex exec --profile orchestrated` activates Codex's `multi_agent_v2`: a root coordinator (Frontier medium) spawns the `fast-worker` / `impl-worker` agents to build and the `reviewer` agent to review, then assembles the result (concurrency capped `max_depth=1`, `max_threads=3`).
+For a **large, frozen, self-contained work order** you can hand the whole implement→review chain to Codex in one dispatch. `codex exec --profile orchestrated` activates Codex's `multi_agent_v2`: a root coordinator (Sol medium) spawns the `fast-worker` / `impl-worker` agents to build and the `reviewer` agent to review, then assembles the result (concurrency capped `max_depth=1`, `max_threads=3`).
 
 This is **off the default path** and never automatic. The trade-off: Claude sees only the **final merged diff**, not each sub-step — so the per-task "read the diff, run tests" rule is verified at the whole-order grain instead. Reach for it only when the packet is fully frozen and the round-trip savings outweigh losing per-step visibility; otherwise use the single-packet lanes above.
 
@@ -83,8 +83,8 @@ Rules specific to this lane:
 - Ambiguous spec → do NOT dispatch. Flag it, amend the plan first.
 - Every dispatch is a self-contained five-element packet (task verbatim · acceptance criteria · file paths + interfaces · must-not-touch · test command). Can't write all five → the plan is underspecified; fix the plan.
 - **Session continuity (sidekick pattern):** sequential packets in one work stream reuse the same Codex session (`codex exec resume --last`) with delta packets — a fresh session per packet cold-rebuilds repo context for nothing. Fresh session only on lane-model reroute, new worktree, or poisoned context; parallel streams never share a session. (Mechanics in the skill.)
-- **Re-route at packet boundaries, not only on failure/timeout** — fast hits a design decision → frontier; a churning diff → hard or a smaller packet; a spec you keep amending → back to Claude planning; a lane consistently fast+clean → downgrade that packet class. (Signal list in the skill.)
-- **Escalation ladder:** fails acceptance criteria twice at one lane → escalate **with the failure log** — bump effort within the Frontier lane (`daily` → `hard` → `rescue`), OR reroute to `escalate` for an independent take, then back to the plan (orchestrator). Never a third retry at the same lane.
+- **Re-route at packet boundaries, not only on failure/timeout** — Luna hits a design decision → Sol; a churning diff → hard or a smaller packet; a spec you keep amending → back to Claude planning; a lane consistently fast+clean → downgrade that packet class. (Signal list in the skill.)
+- **Escalation ladder:** fails acceptance criteria twice at one lane → escalate **with the failure log** — bump effort within the Sol lane (`daily` → `hard` → `rescue`), OR reroute to `escalate` for an independent take, then back to the plan (orchestrator). Never a third retry at the same lane.
 - **Escalation stays off the default path** — only a reroute target, a review-panel second opinion, or a benchmark candidate. Promote it into a default lane only after a per-repo eval shows better cost/completion/latency.
 - One worktree per lane; **no lane touches another lane's worktree.**
 - xhigh is the expensive lane — multi-file reviews run in the background; **batch review requests, never one per file.**
@@ -97,8 +97,8 @@ These lanes live **machine-globally under `~/.codex/` (per developer, not versio
 
 Your base `~/.codex/config.toml` (created by `codex login`) sets your `model`, a default `model_reasoning_effort`, and your `model_provider` — and should **not** enable `multi_agent_v2`. The profiles layer on top of it:
 
-- **Six profiles** in [`codex-profiles/`](codex-profiles/) — copy them into `~/.codex/`: `daily` (gpt-5.6 · medium), `hard` (gpt-5.6 · high), `review` (gpt-5.6 · high), `rescue` (gpt-5.6 · xhigh), `mech` (gpt-5.6 · low), `escalate` (gpt-5.6 · high). Each layers over base via `--profile <name>`, pinning `model` + `model_reasoning_effort`. Change a profile's `model` line to route that lane to a different model.
+- **Six profiles** in [`codex-profiles/`](codex-profiles/) — copy them into `~/.codex/`: `daily` (gpt-5.6-sol · medium), `hard` (gpt-5.6-sol · high), `review` (gpt-5.6-sol · high), `rescue` (gpt-5.6-sol · xhigh), `mech` (gpt-5.6-luna · low), `escalate` (gpt-5.6-terra · high). Each layers over base via `--profile <name>`, pinning `model` + `model_reasoning_effort`. Change a profile's `model` line to route that lane to a different model.
 - **One opt-in delegation profile** `~/.codex/orchestrated.config.toml` — carries `[features.multi_agent_v2]` (`tool_namespace = "agents"`) + `[agents]` (`max_depth = 1`, `max_threads = 3`) + root `model_reasoning_effort = "medium"`. Active only under `--profile orchestrated`.
-- **Three subagent definitions** `~/.codex/agents/<name>.toml` (flat keys: `name`, `description`, `model`, `model_reasoning_effort`, `sandbox_mode`, `developer_instructions`) — `fast-worker` (fast·medium, workspace-write), `impl-worker` (frontier·high, workspace-write), `reviewer` (frontier·high, read-only). Inert unless the `orchestrated` profile activates the feature.
+- **Three subagent definitions** `~/.codex/agents/<name>.toml` (flat keys: `name`, `description`, `model`, `model_reasoning_effort`, `sandbox_mode`, `developer_instructions`) — `fast-worker` (luna·medium, workspace-write), `impl-worker` (sol·high, workspace-write), `reviewer` (sol·high, read-only). Inert unless the `orchestrated` profile activates the feature.
 
-Precedence: inline `-c` flag > `--profile` file > base `~/.codex/config.toml`. No repo-level `.codex/config.toml` is needed (this repo's `.codex/` holds only `hooks.json`). The profiles are complete as shipped (`gpt-5.6` + per-lane effort); if you change a lane's model, verify it resolves with a quick `codex exec --model <name>` probe.
+Precedence: inline `-c` flag > `--profile` file > base `~/.codex/config.toml`. No repo-level `.codex/config.toml` is needed (this repo's `.codex/` holds only `hooks.json`). The profiles are complete as shipped (Sol / Luna / Terra + per-lane effort); if you change a lane's model, verify it resolves with a quick `codex exec --model <name>` probe.

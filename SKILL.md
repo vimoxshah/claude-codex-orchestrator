@@ -11,21 +11,21 @@ description: Orchestrator/executor split — Claude plans, decomposes, dispatche
 
 ## Model resolution — profile lanes (dispatch failures start here)
 
-Each CLAUDE-CODEX-ROUTING.md lane is a **codex profile** — a `~/.codex/<name>.config.toml` layered over your base config via `codex exec --profile <name>` (base keeps your provider + trust levels; the profile pins `model` + `model_reasoning_effort`). The complete, ready-to-run profiles ship in `codex-profiles/` (plus a base `config.base.example.toml`): each pins `gpt-5.6` — the current OpenAI Codex flagship — and a per-lane **reasoning effort**. Copy them into `~/.codex/` and it runs as-is; change a profile's `model` line to use a different model your account exposes.
+Each CLAUDE-CODEX-ROUTING.md lane is a **codex profile** — a `~/.codex/<name>.config.toml` layered over your base config via `codex exec --profile <name>` (base keeps your provider + trust levels; the profile pins `model` + `model_reasoning_effort`). The complete, ready-to-run profiles ship in `codex-profiles/` (plus a base `config.base.example.toml`): each pins one of OpenAI's three GPT-5.6 Codex models — **Sol** (`gpt-5.6-sol`, complex / high-value work), **Luna** (`gpt-5.6-luna`, fast, clear, repeatable work), and **Terra** (`gpt-5.6-terra`, pragmatic all-rounder — used here as the independent second-opinion lane) — plus a per-lane **reasoning effort**. All three come with a ChatGPT Codex sign-in, so copy the profiles into `~/.codex/` and it runs as-is.
 
 | Profile      | Model · Effort      | Lane                                    |
 | ------------ | ------------------- | --------------------------------------- |
-| `daily`      | `gpt-5.6` medium    | Normal implementation — daily driver    |
-| `hard`       | `gpt-5.6` high      | Hard / uncertain implementation         |
-| `review`     | `gpt-5.6` high      | Code review (`--sandbox read-only`)     |
-| `rescue`     | `gpt-5.6` xhigh     | Stuck-task deep diagnosis               |
-| `mech`       | `gpt-5.6` low       | Mechanical / rote edits                 |
-| `escalate`   | `gpt-5.6` high      | Escalation · 2nd opinion · benchmark    |
+| `daily`      | `gpt-5.6-sol` medium   | Normal implementation — daily driver    |
+| `hard`       | `gpt-5.6-sol` high     | Hard / uncertain implementation         |
+| `review`     | `gpt-5.6-sol` high     | Code review (`--sandbox read-only`)     |
+| `rescue`     | `gpt-5.6-sol` xhigh    | Stuck-task deep diagnosis               |
+| `mech`       | `gpt-5.6-luna` low     | Mechanical / rote edits                 |
+| `escalate`   | `gpt-5.6-terra` high   | Escalation · 2nd opinion · benchmark    |
 
 Rules:
 
 1. **Select the profile CLAUDE-CODEX-ROUTING.md assigns the task class** — `--profile <name>`. Base config default (your base model / `high`) applies only when no profile is passed.
-2. **Frontier = reasoning workhorse, Fast = fast mechanical lane, Escalation = off the default path** (reroute target / cross-vendor 2nd opinion / benchmark candidate only). Planning and plan review are **not** a Codex lane — Claude owns them.
+2. **Sol = reasoning workhorse, Luna = fast mechanical lane, Terra = off the default path** (reroute target / cross-vendor 2nd opinion / benchmark candidate only). Planning and plan review are **not** a Codex lane — Claude owns them.
 3. **Effort override:** a profile sets the lane's default effort; bump per dispatch with `-c model_reasoning_effort="…"` (e.g. `mech` → medium for a larger batch). Inline `-c` wins over the profile.
 4. **If a profile/model/effort flag is rejected, retry once without it** (base defaults), then note the failure here so it's not repeated. Do not silently downgrade to Claude-implements.
 5. **Re-verify a model** when a lane errors: a quick `codex exec --profile <name> --skip-git-repo-check -` probe. If CLAUDE-CODEX-ROUTING.md references a profile whose file is missing, create it (mirror the table) or flag the mismatch — don't dispatch blind.
@@ -143,8 +143,8 @@ On REFUTED or gaps: small → fix yourself; large → re-dispatch with the refut
 
 A task that fails its acceptance criteria **twice** at the same lane escalates, carrying its failure log with it. Two escalation axes:
 
-- **Bump effort within Frontier:** `daily` → `hard` → `/codex:rescue` on `rescue` (xhigh) → back to the plan (orchestrator).
-- **Reroute model for a genuinely fresh take:** hand the failing packet to `escalate` (a different model, not just more effort) — often clears a stall Frontier keeps re-hitting.
+- **Bump effort within the Sol lane:** `daily` → `hard` → `/codex:rescue` on `rescue` (xhigh) → back to the plan (orchestrator).
+- **Reroute model for a genuinely fresh take:** hand the failing packet to `escalate` (a different model, not just more effort) — often clears a stall Sol keeps re-hitting.
 
 Never retry a third time at the same lane. Never escalate without the failure log. This is the *failure*-driven ladder; the *timeout*-driven ladder above shares the same reroute targets. Escalation is only ever a reroute/second-opinion destination — never a default lane.
 
@@ -166,7 +166,7 @@ perl -e 'alarm shift; exec @ARGV' 2700 \
   command codex exec --yolo -C <repo> --profile orchestrated -o /tmp/codex-last.md - <"$P" 2>/dev/null
 ```
 
-Mechanism (all config, no CLI flag): `~/.codex/orchestrated.config.toml` carries `[features.multi_agent_v2]` + `[agents]` (max_depth=1, max_threads=3); the root coordinator (Frontier medium) reads the `description` of each `~/.codex/agents/*.toml` to route — `fast-worker` (fast mechanical impl), `impl-worker` (reasoning impl), `reviewer` (read-only diff review, no self-approve) — spawns them, and assembles. The feature is **not** in the base config, so no other lane spawns subagents.
+Mechanism (all config, no CLI flag): `~/.codex/orchestrated.config.toml` carries `[features.multi_agent_v2]` + `[agents]` (max_depth=1, max_threads=3); the root coordinator (Sol medium) reads the `description` of each `~/.codex/agents/*.toml` to route — `fast-worker` (fast mechanical impl), `impl-worker` (reasoning impl), `reviewer` (read-only diff review, no self-approve) — spawns them, and assembles. The feature is **not** in the base config, so no other lane spawns subagents.
 
 Use it only when:
 - **The packet is fully frozen** — Claude has already planned + decomposed. The prompt must instruct the root to delegate (implement, then review via `reviewer`) and carry the five packet elements + acceptance criteria. Never hand off "figure out what to do."

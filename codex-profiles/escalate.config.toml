@@ -1,6 +1,5 @@
 # escalate — escalation / independent second opinion
+# Model: gpt-5.6-terra — Terra — a different model from Sol, for a genuinely fresh take
 # Selected with:  codex exec --profile escalate
-# Overlays this file on your base ~/.codex/config.toml.
-model = "gpt-5.6"
-# For a genuinely fresh take, pin a *different* model here (any your account exposes).
+model = "gpt-5.6-terra"
 model_reasoning_effort = "high"

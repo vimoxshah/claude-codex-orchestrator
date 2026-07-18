@@ -1,6 +1,5 @@
-# mech — mechanical / rote edits, codemods, boilerplate (cheapest lane)
+# mech — mechanical / rote edits, codemods, boilerplate
+# Model: gpt-5.6-luna — Luna — fast, clear, repeatable work
 # Selected with:  codex exec --profile mech
-# Overlays this file on your base ~/.codex/config.toml.
-model = "gpt-5.6"
-# To save budget, swap for a lighter model, e.g.  model = "gpt-5.4"
+model = "gpt-5.6-luna"
 model_reasoning_effort = "low"

@@ -29,18 +29,18 @@ The win is moving generation and bulk exploration to the cheap lane while the ex
 
 ## Model lanes
 
-Each lane is a **codex profile** — a `~/.codex/<name>.config.toml` layered over your base config via `codex exec --profile <name>`. The complete, ready-to-run profiles ship in [`codex-profiles/`](codex-profiles/): **each pins `gpt-5.6` (the current OpenAI Codex flagship) and a per-lane reasoning effort — copy them into `~/.codex/` and it runs as-is.** Change a profile's `model` line to use a different model.
+Each lane is a **codex profile** — a `~/.codex/<name>.config.toml` layered over your base config via `codex exec --profile <name>`. The complete, ready-to-run profiles ship in [`codex-profiles/`](codex-profiles/): **each pins one of OpenAI's three GPT-5.6 Codex models — Sol, Luna, Terra — and a per-lane reasoning effort. Copy them into `~/.codex/` and it runs as-is** (a ChatGPT Codex sign-in has all three).
 
 | Profile    | Model · Effort    | Use it for                            |
 | ---------- | ----------------- | ------------------------------------- |
-| `daily`    | `gpt-5.6` medium  | Normal implementation — daily driver  |
-| `hard`     | `gpt-5.6` high    | Hard / uncertain implementation       |
-| `review`   | `gpt-5.6` high    | Code review (`--sandbox read-only`)   |
-| `rescue`   | `gpt-5.6` xhigh   | Stuck-task deep diagnosis             |
-| `mech`     | `gpt-5.6` low     | Mechanical / rote edits, codemods     |
-| `escalate` | `gpt-5.6` high    | Escalation · 2nd opinion · benchmark  |
+| `daily`    | `gpt-5.6-sol` medium   | Normal implementation — daily driver  |
+| `hard`     | `gpt-5.6-sol` high     | Hard / uncertain implementation       |
+| `review`   | `gpt-5.6-sol` high     | Code review (`--sandbox read-only`)   |
+| `rescue`   | `gpt-5.6-sol` xhigh    | Stuck-task deep diagnosis             |
+| `mech`     | `gpt-5.6-luna` low     | Mechanical / rote edits, codemods     |
+| `escalate` | `gpt-5.6-terra` high   | Escalation · 2nd opinion · benchmark  |
 
-Want multi-model routing? Change the `model` line in a profile to pin a cheaper model for `mech` or an independent one for `escalate`. Planning and plan review are **not** a Codex lane — Claude owns them.
+This is genuine multi-model routing: **Sol** (`gpt-5.6-sol`) does the heavy reasoning, **Luna** (`gpt-5.6-luna`) the fast mechanical work, **Terra** (`gpt-5.6-terra`) the independent second opinion. Planning and plan review are **not** a Codex lane — Claude owns them.
 
 ## Prerequisites
 
@@ -59,7 +59,7 @@ Want multi-model routing? Change the `model` line in a profile to pin a cheaper 
 
    > Set up Codex inside this Claude Code environment. Use the official OpenAI Codex plugin that was just installed. Run `/codex:setup`. If Codex CLI is missing, install it. If Codex is installed but not authenticated, ask me to authenticate with my ChatGPT account. After auth is complete, verify that Codex works from inside Claude Code. Then confirm that the `codex:codex-rescue` sub-agent is available. Do not change any project code during setup.
 
-5. **Codex profiles** — copy the six profiles from [`codex-profiles/`](codex-profiles/) into `~/.codex/` (they pin `gpt-5.6` + a per-lane effort — ready to run). Make sure your base `~/.codex/config.toml` has a `model` set — see [`codex-profiles/config.base.example.toml`](codex-profiles/config.base.example.toml).
+5. **Codex profiles** — copy the six profiles from [`codex-profiles/`](codex-profiles/) into `~/.codex/` (they pin OpenAI's Sol / Luna / Terra Codex models + a per-lane effort — ready to run). Make sure your base `~/.codex/config.toml` has a `model` set — see [`codex-profiles/config.base.example.toml`](codex-profiles/config.base.example.toml).
 
 ## Install the skill
 
@@ -67,7 +67,7 @@ Want multi-model routing? Change the `model` line in a profile to pin a cheaper 
 mkdir -p ~/.claude/skills/claude-codex-orchestrator
 cp SKILL.md ~/.claude/skills/claude-codex-orchestrator/SKILL.md
 cp ROUTING.md ~/.claude/CLAUDE-CODEX-ROUTING.md   # then edit to taste
-cp codex-profiles/*.config.toml ~/.codex/          # the 6 lane profiles (gpt-5.6 + effort)
+cp codex-profiles/*.config.toml ~/.codex/          # the 6 lane profiles (Sol / Luna / Terra + effort)
 ```
 
 A per-repo `<repo>/CLAUDE-CODEX-ROUTING.md` overrides the global one wholesale. Full contract in [`SKILL.md`](SKILL.md); the dispatch table lives in [`ROUTING.md`](ROUTING.md).
@@ -106,7 +106,7 @@ A `daily` packet fails its acceptance criteria twice → Claude reroutes to `har
 
 - This is **separate from** the Claude-native router ([`claude-router`](https://github.com/vimoxshah/claude-router), for routing across Claude model tiers) — never mix the two mechanisms.
 - Dispatch goes through the plugin's `/codex:rescue` command by default; the skill also documents a direct `codex exec` fallback.
-- Lanes ship pinned to `gpt-5.6` (current Codex flagship). If you change a lane's model, verify it resolves with a quick `codex exec --model <name>` probe.
+- Lanes ship pinned to OpenAI's GPT-5.6 Codex models — **Sol** / **Luna** / **Terra** (a ChatGPT Codex sign-in has all three). If you change a lane's model, verify it resolves with a quick `codex exec --model <name>` probe.
 
 ## License
 

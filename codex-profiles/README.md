@@ -1,6 +1,6 @@
 # Codex profiles
 
-Complete, ready-to-run lane profiles for [`claude-codex-orchestrator`](../). Each file is a stock Codex **profile** — layered over your base `~/.codex/config.toml` and selected with `codex exec --profile <name>` (`codex --help` → `--profile <CONFIG_PROFILE_V2>`, Codex 0.134.0+).
+Complete, ready-to-run lane profiles for [`claude-codex-orchestrator`](../). Each file is a stock Codex **profile** — layered over your base `~/.codex/config.toml` and selected with `codex exec --profile <name>` (`codex --help` -> `--profile <CONFIG_PROFILE_V2>`, Codex 0.134.0+).
 
 ## Install
 
@@ -8,26 +8,26 @@ Complete, ready-to-run lane profiles for [`claude-codex-orchestrator`](../). Eac
 cp *.config.toml ~/.codex/
 ```
 
-Then make sure your base `~/.codex/config.toml` has a `model` set — see [`config.base.example.toml`](config.base.example.toml). `codex login` creates the base file; merge in the two keys if they're missing. That's it — copy and run.
+Then make sure your base `~/.codex/config.toml` has a `model` set - see [`config.base.example.toml`](config.base.example.toml). `codex login` (ChatGPT sign-in) gives you the models below. That's it - copy and run.
 
-## What ships
+## The models
 
-Every profile pins **`gpt-5.6`** (the current OpenAI Codex flagship) and a per-lane reasoning effort:
+These are OpenAI's three GPT-5.6 Codex models (ChatGPT sign-in). Each lane pins the right one:
 
-| Profile | Model · Effort | Lane |
-| --- | --- | --- |
-| `daily` | gpt-5.6 · medium | normal implementation |
-| `hard` | gpt-5.6 · high | hard / uncertain |
-| `review` | gpt-5.6 · high | code review (read-only) |
-| `rescue` | gpt-5.6 · xhigh | stuck-task diagnosis |
-| `mech` | gpt-5.6 · low | mechanical edits |
-| `escalate` | gpt-5.6 · high | escalation / 2nd opinion |
+| Profile | Model | Effort | Why |
+| --- | --- | --- | --- |
+| `daily` | `gpt-5.6-sol` | medium | Sol - complex, high-value work; the everyday driver |
+| `hard` | `gpt-5.6-sol` | high | Sol at high effort for hard / uncertain work |
+| `review` | `gpt-5.6-sol` | high | Sol for code review (read-only) |
+| `rescue` | `gpt-5.6-sol` | xhigh | Sol at max effort for stuck-task diagnosis |
+| `mech` | `gpt-5.6-luna` | low | Luna - fast, clear, repeatable mechanical work |
+| `escalate` | `gpt-5.6-terra` | high | Terra - a different model for an independent second opinion |
 
-Valid `model_reasoning_effort` values: `minimal · low · medium · high · xhigh`.
+Valid `model_reasoning_effort` values: `minimal | low | medium | high | xhigh`.
 
-## Change the model
+## Change a model
 
-Edit the `model = "..."` line in any profile to use a different model your account exposes — e.g. a lighter model for `mech`, or an independent one for `escalate`. Verify a model resolves with:
+Edit the `model = "..."` line in any profile to use a different model your account exposes. Verify a model resolves with:
 
 ```bash
 codex exec --model <name> --skip-git-repo-check -
