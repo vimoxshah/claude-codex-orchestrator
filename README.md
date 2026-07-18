@@ -17,19 +17,17 @@ Judgment tokens are expensive; execution tokens shouldn't be. Claude is stronges
 
 > **Codex types. Claude thinks and verifies.**
 
-The win is moving generation and bulk exploration to the cheap lane while the expensive model spends only on the spec and the diff review — without ever trusting unverified output.
-
 ## How it works — the loop
 
-1. **① Plan & dispatch** — Claude understands the problem, decomposes it into small **frozen packets**, and hands each to Codex. A packet is self-contained: goal, acceptance criteria, file paths, non-goals, the exact proof command, and executor conduct rules. If you can't write the packet, the plan isn't ready — you fix the plan, you don't dispatch.
-2. **Codex executes** — one profile per task class, no design decisions of its own.
-3. **② Return** — Codex hands back a diff and a report. The report is **claims, not evidence.**
-4. **③ Verify** — the diff is ground truth. Claude re-runs every claimed check, hunts the classic frauds (weakened tests, false completion, scope creep, spec betrayal), and reaches a verdict: **VERIFIED** / **VERIFIED WITH CAVEATS** / **REFUTED**.
-5. **Escalate on evidence** — a packet that fails twice at one lane reroutes (bump effort, or hand to a different model for a genuinely fresh take), carrying its failure log. Never a blind third retry.
+1. **Plan & dispatch** — Claude decomposes the problem into small, frozen packets and hands each to Codex. A packet is self-contained: goal, acceptance criteria, file paths, non-goals, and the exact proof command. If you can't write the packet, the plan isn't ready.
+2. **Execute** — Codex writes the code, one profile per task class. It makes no design decisions of its own.
+3. **Return** — Codex hands back a diff and a report. The report is claims, not evidence.
+4. **Verify** — Claude treats the diff as ground truth: it re-runs every claimed check, watches for weakened tests, false completion, and scope creep, and reaches a verdict — VERIFIED, VERIFIED WITH CAVEATS, or REFUTED.
+5. **Escalate** — a packet that fails twice reroutes to a higher effort or a different model, carrying its failure log. Never a blind third retry.
 
 ## Model lanes
 
-Each lane is a **codex profile** — a `~/.codex/<name>.config.toml` layered over your base config via `codex exec --profile <name>`. The complete, ready-to-run profiles ship in [`codex-profiles/`](codex-profiles/): **each pins one of OpenAI's three GPT-5.6 Codex models — Sol, Luna, Terra — and a per-lane reasoning effort. Copy them into `~/.codex/` and it runs as-is** (a ChatGPT Codex sign-in has all three).
+Each lane is a codex profile — a `~/.codex/<name>.config.toml` layered over your base config via `codex exec --profile <name>`. The ready-to-run profiles ship in [`codex-profiles/`](codex-profiles/); each pins one of OpenAI's three GPT-5.6 Codex models (Sol, Luna, Terra) and a per-lane reasoning effort. Copy them into `~/.codex/` and they run as-is — a ChatGPT Codex sign-in has all three.
 
 | Profile    | Model · Effort    | Use it for                            |
 | ---------- | ----------------- | ------------------------------------- |
@@ -40,7 +38,7 @@ Each lane is a **codex profile** — a `~/.codex/<name>.config.toml` layered ove
 | `mech`     | `gpt-5.6-luna` low     | Mechanical / rote edits, codemods     |
 | `escalate` | `gpt-5.6-terra` high   | Escalation · 2nd opinion · benchmark  |
 
-This is genuine multi-model routing: **Sol** (`gpt-5.6-sol`) does the heavy reasoning, **Luna** (`gpt-5.6-luna`) the fast mechanical work, **Terra** (`gpt-5.6-terra`) the independent second opinion. Planning and plan review are **not** a Codex lane — Claude owns them.
+Sol does the heavy reasoning, Luna the fast mechanical work, Terra the independent second opinion. Planning and plan review are not a Codex lane — Claude owns them.
 
 ## Prerequisites
 
@@ -94,7 +92,7 @@ Each example is the same loop; only the lane and the proof change.
 **Claude:** `rescue` (xhigh) for a fresh-eyes root-cause pass. Codex proves the cause with evidence before proposing a fix; Claude re-runs to confirm.
 
 ### 5 · Automatic escalation
-A `daily` packet fails its acceptance criteria twice → Claude reroutes to `hard` or `escalate` (a different model, not just more retries), carrying the failure log. The ladder is failure-driven and capped — never a blind third attempt at the same lane.
+A `daily` packet fails its acceptance criteria twice → Claude reroutes to `hard` or `escalate` — a different model, not just more retries — carrying the failure log.
 
 ## Design principles
 
