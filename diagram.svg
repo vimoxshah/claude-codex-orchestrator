@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 620" font-family="-apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="ar" markerWidth="12" markerHeight="12" refX="8" refY="4" orient="auto">
+      <path d="M0,0 L9,4 L0,8 Z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <rect x="10" y="10" width="920" height="600" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+
+  <text x="470" y="48" text-anchor="middle" font-size="26" font-weight="800" fill="#1e293b">claude-codex-orchestrator</text>
+  <text x="470" y="74" text-anchor="middle" font-size="14" fill="#64748b">Claude plans, decomposes &amp; verifies · Codex executes — the orchestrator/executor split</text>
+
+  <!-- Claude card -->
+  <rect x="40" y="96" width="380" height="468" rx="14" fill="#eef2ff" stroke="#6366f1" stroke-width="2"/>
+  <text x="230" y="127" text-anchor="middle" font-size="17" font-weight="800" fill="#4338ca">🧠  Claude — Orchestrator &amp; Judge</text>
+
+  <!-- Plan & dispatch -->
+  <rect x="60" y="144" width="340" height="150" rx="10" fill="#ffffff" stroke="#c7d2fe"/>
+  <text x="76" y="170" font-size="13.5" font-weight="700" fill="#4338ca">①  Plan &amp; dispatch</text>
+  <text x="76" y="195" font-size="12" fill="#475569">Understand the problem · design the approach</text>
+  <text x="76" y="215" font-size="12" fill="#475569">Decompose into small, frozen packets</text>
+  <text x="76" y="235" font-size="12" fill="#475569">Packet = goal · acceptance criteria</text>
+  <text x="76" y="253" font-size="12" fill="#475569">· non-goals · proof command · conduct rules</text>
+  <text x="76" y="278" font-size="11.5" font-style="italic" fill="#94a3b8">Design &amp; judgment never leave this box</text>
+
+  <!-- Verify -->
+  <rect x="60" y="306" width="340" height="246" rx="10" fill="#ffffff" stroke="#c7d2fe"/>
+  <text x="76" y="332" font-size="13.5" font-weight="700" fill="#4338ca">③  Verify — the diff is ground truth</text>
+  <text x="76" y="356" font-size="12" fill="#475569">Re-run every claimed check &amp; read the output</text>
+  <text x="76" y="376" font-size="12" fill="#475569">Hunt frauds: weakened tests, false completion,</text>
+  <text x="76" y="394" font-size="12" fill="#475569">scope creep, spec betrayal</text>
+  <text x="76" y="420" font-size="12" font-weight="700" fill="#475569">Verdict:</text>
+  <rect x="138" y="408" width="82" height="24" rx="12" fill="#dcfce7" stroke="#22c55e"/>
+  <text x="179" y="424" text-anchor="middle" font-size="10.5" font-weight="700" fill="#15803d">VERIFIED</text>
+  <rect x="228" y="408" width="78" height="24" rx="12" fill="#fef9c3" stroke="#eab308"/>
+  <text x="267" y="424" text-anchor="middle" font-size="10.5" font-weight="700" fill="#a16207">CAVEATS</text>
+  <rect x="314" y="408" width="80" height="24" rx="12" fill="#fee2e2" stroke="#ef4444"/>
+  <text x="354" y="424" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b91c1c">REFUTED</text>
+  <text x="76" y="480" font-size="12.5" font-weight="700" fill="#b91c1c">REFUTED ↺ escalate &amp; re-dispatch</text>
+  <text x="76" y="502" font-size="11.5" fill="#475569">Carry the failure log; bump effort or reroute</text>
+  <text x="76" y="520" font-size="11.5" fill="#475569">the lane — never a blind third retry.</text>
+
+  <!-- Codex card -->
+  <rect x="520" y="200" width="380" height="250" rx="14" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/>
+  <text x="710" y="234" text-anchor="middle" font-size="17" font-weight="800" fill="#047857">⚙️  Codex — Executor</text>
+  <text x="710" y="258" text-anchor="middle" font-size="12.5" fill="#475569">Types code from a frozen spec —</text>
+  <text x="710" y="276" text-anchor="middle" font-size="12.5" fill="#475569">fast, flat-rate, no design decisions of its own</text>
+
+  <!-- lane chips -->
+  <g font-size="11" font-weight="700" fill="#065f46" text-anchor="middle">
+    <rect x="540" y="296" width="110" height="30" rx="8" fill="#d1fae5" stroke="#10b981"/><text x="595" y="315">daily · med</text>
+    <rect x="655" y="296" width="110" height="30" rx="8" fill="#d1fae5" stroke="#10b981"/><text x="710" y="315">hard · high</text>
+    <rect x="770" y="296" width="110" height="30" rx="8" fill="#d1fae5" stroke="#10b981"/><text x="825" y="315">review · high</text>
+    <rect x="540" y="338" width="110" height="30" rx="8" fill="#d1fae5" stroke="#10b981"/><text x="595" y="357">rescue · xhigh</text>
+    <rect x="655" y="338" width="110" height="30" rx="8" fill="#d1fae5" stroke="#10b981"/><text x="710" y="357">mech · low</text>
+    <rect x="770" y="338" width="110" height="30" rx="8" fill="#d1fae5" stroke="#10b981"/><text x="825" y="357">escalate · high</text>
+  </g>
+  <text x="710" y="398" text-anchor="middle" font-size="11.5" font-style="italic" fill="#64748b">codex profiles you define — swap in your own model per tier</text>
+  <text x="710" y="424" text-anchor="middle" font-size="11.5" fill="#475569">Each profile = a ~/.codex/&lt;name&gt;.config.toml</text>
+
+  <!-- arrows -->
+  <line x1="424" y1="250" x2="514" y2="250" stroke="#64748b" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="469" y="240" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569">① packet ▶</text>
+
+  <line x1="514" y1="405" x2="424" y2="405" stroke="#64748b" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="469" y="424" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569">◀ ② diff + report</text>
+  <text x="469" y="440" text-anchor="middle" font-size="10" font-style="italic" fill="#94a3b8">claims, not evidence</text>
+
+  <text x="470" y="596" text-anchor="middle" font-size="12" fill="#64748b">The loop: ① dispatch a frozen packet → Codex executes → ② returns a diff → Claude verifies → accept, or re-dispatch on failure.</text>
+</svg>
