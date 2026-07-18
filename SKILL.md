@@ -13,14 +13,14 @@ description: Orchestrator/executor split — Claude plans, decomposes, dispatche
 
 Each CLAUDE-CODEX-ROUTING.md lane is a **codex profile** — a `~/.codex/<name>.config.toml` layered over your base config via `codex exec --profile <name>` (base keeps your provider + trust levels; the profile pins `model` + `model_reasoning_effort`). The complete, ready-to-run profiles ship in `codex-profiles/` (plus a base `config.base.example.toml`): each pins `gpt-5.6` — the current OpenAI Codex flagship — and a per-lane **reasoning effort**. Copy them into `~/.codex/` and it runs as-is; change a profile's `model` line to use a different model your account exposes.
 
-| Profile      | Effort · gpt-5.6       | Lane                                    |
-| ------------ | ---------------------- | --------------------------------------- |
-| `daily`  | medium   | Normal implementation — daily driver    |
-| `hard`   | high     | Hard / uncertain implementation         |
-| `review` | high     | Code review (`--sandbox read-only`)     |
-| `rescue` | xhigh    | Stuck-task deep diagnosis               |
-| `mech`  | low→med | Mechanical / rote edits                 |
-| `escalate`  | high   | Escalation · 2nd opinion · benchmark    |
+| Profile      | Model · Effort      | Lane                                    |
+| ------------ | ------------------- | --------------------------------------- |
+| `daily`      | `gpt-5.6` medium    | Normal implementation — daily driver    |
+| `hard`       | `gpt-5.6` high      | Hard / uncertain implementation         |
+| `review`     | `gpt-5.6` high      | Code review (`--sandbox read-only`)     |
+| `rescue`     | `gpt-5.6` xhigh     | Stuck-task deep diagnosis               |
+| `mech`       | `gpt-5.6` low       | Mechanical / rote edits                 |
+| `escalate`   | `gpt-5.6` high      | Escalation · 2nd opinion · benchmark    |
 
 Rules:
 

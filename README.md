@@ -33,12 +33,12 @@ Each lane is a **codex profile** — a `~/.codex/<name>.config.toml` layered ove
 
 | Profile    | Model · Effort    | Use it for                            |
 | ---------- | ----------------- | ------------------------------------- |
-| `daily`    | gpt-5.6 · medium  | Normal implementation — daily driver  |
-| `hard`     | gpt-5.6 · high    | Hard / uncertain implementation       |
-| `review`   | gpt-5.6 · high    | Code review (`--sandbox read-only`)   |
-| `rescue`   | gpt-5.6 · xhigh   | Stuck-task deep diagnosis             |
-| `mech`     | gpt-5.6 · low     | Mechanical / rote edits, codemods     |
-| `escalate` | gpt-5.6 · high    | Escalation · 2nd opinion · benchmark  |
+| `daily`    | `gpt-5.6` medium  | Normal implementation — daily driver  |
+| `hard`     | `gpt-5.6` high    | Hard / uncertain implementation       |
+| `review`   | `gpt-5.6` high    | Code review (`--sandbox read-only`)   |
+| `rescue`   | `gpt-5.6` xhigh   | Stuck-task deep diagnosis             |
+| `mech`     | `gpt-5.6` low     | Mechanical / rote edits, codemods     |
+| `escalate` | `gpt-5.6` high    | Escalation · 2nd opinion · benchmark  |
 
 Want multi-model routing? Change the `model` line in a profile to pin a cheaper model for `mech` or an independent one for `escalate`. Planning and plan review are **not** a Codex lane — Claude owns them.
 

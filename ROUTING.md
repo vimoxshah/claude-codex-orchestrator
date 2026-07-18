@@ -10,14 +10,14 @@ You (Claude, in Claude Code) are the **orchestrator**. You plan, decompose, disp
 
 Each dispatch lane is a **codex profile** — a `~/.codex/<name>.config.toml` layered over your base user config via `codex exec --profile <name>` (base keeps your provider + trust levels; the profile pins model + effort). The complete, ready-to-run profiles ship in [`codex-profiles/`](codex-profiles/) — each pins `gpt-5.6` (the current OpenAI Codex flagship) and a per-lane **reasoning effort**. Copy them into `~/.codex/` and it runs as-is; change a profile's `model` line to use a different model. Claude selects **one profile per packet and verifies the result** — no recursive `multi_agent_v2` spawning.
 
-| Profile        | Effort · gpt-5.6      | Lane                                              |
+| Profile        | Model · Effort        | Lane                                              |
 | -------------- | --------------------- | ------------------------------------------------- |
-| `daily`    | medium  | Normal implementation (heavy, multi-file) — daily driver |
-| `hard`     | high    | Hard / uncertain implementation                   |
-| `review`   | high    | Code review (dispatch `--sandbox read-only`)      |
-| `rescue`   | xhigh   | Stuck-task deep diagnosis (fresh-eyes unstick)    |
-| `mech`    | low→med| Mechanical / rote edits (codemods, boilerplate)   |
-| `escalate`    | high  | Escalation · independent 2nd opinion · benchmark  |
+| `daily`        | `gpt-5.6` medium      | Normal implementation (heavy, multi-file) — daily driver |
+| `hard`         | `gpt-5.6` high        | Hard / uncertain implementation                   |
+| `review`       | `gpt-5.6` high        | Code review (dispatch `--sandbox read-only`)      |
+| `rescue`       | `gpt-5.6` xhigh       | Stuck-task deep diagnosis (fresh-eyes unstick)    |
+| `mech`         | `gpt-5.6` low         | Mechanical / rote edits (codemods, boilerplate)   |
+| `escalate`     | `gpt-5.6` high        | Escalation · independent 2nd opinion · benchmark  |
 
 The **frontier** model is the workhorse reasoner; the **fast** model is the cheap lane for well-bounded mechanical work where frontier reasoning is overkill; the **escalation** model is *excluded from the default path* (an exclude-until-proven stance) — reach for it only as a reroute target, a second opinion, or an A/B benchmark candidate. Spend effort where errors compound: normal impl at medium, hard impl + review at high, rescue at xhigh.
 
