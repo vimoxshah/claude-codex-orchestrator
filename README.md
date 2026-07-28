@@ -104,7 +104,7 @@ A `daily` packet fails its acceptance criteria twice → Claude reroutes to `har
 ## Notes
 
 - This is **separate from** the Claude-native router ([`claude-router`](https://github.com/vimoxshah/claude-router), for routing across Claude model tiers) — never mix the two mechanisms.
-- Dispatch goes through the plugin's `/codex:rescue` command by default; the skill also documents a direct `codex exec` fallback.
+- Dispatch goes through the plugin's `/codex:rescue` command by default; the skill also documents a direct `codex exec` path. **`/codex:rescue` has no `--profile`** (its companion accepts only `--model` / `--effort`), so a lane dispatched that way must be translated to its model + effort pair — otherwise the profile name is silently ignored and the run falls back to your base model. The skill carries the translation table; use direct `codex exec --profile <lane>` when the profile file's non-model settings (e.g. a read-only sandbox) matter.
 - Lanes ship pinned to OpenAI's GPT-5.6 Codex models — **Sol** / **Luna** / **Terra** (a ChatGPT Codex sign-in has all three). If you change a lane's model, verify it resolves with a quick `codex exec --model <name>` probe.
 
 ## License
