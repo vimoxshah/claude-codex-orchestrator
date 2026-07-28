@@ -26,9 +26,9 @@ Each dispatch lane is a **codex profile** — a `~/.codex/<name>.config.toml` la
 | Task class                                         | Lane                          | Invocation                                                                     |
 | -------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------ |
 | Planning, architecture, task DAG, plan review, deep analysis | **Claude (orchestrator)** | Claude Code plan mode — never delegated                                     |
-| Implementation (heavy, multi-file)                 | `daily`                   | `/codex:rescue`, per handoff packets                                           |
-| Hard / uncertain implementation                    | `hard`                    | `/codex:rescue`, per handoff packets                                           |
-| Mechanical / rote edits (codemod, boilerplate)     | `mech`                   | `/codex:rescue` or `codex exec --profile mech`                            |
+| Implementation (heavy, multi-file)                 | `daily`                   | `/codex:rescue` (pass the lane's `--model`/`--effort` — no `--profile` there), per handoff packets |
+| Hard / uncertain implementation                    | `hard`                    | `/codex:rescue` (pass the lane's `--model`/`--effort`), per handoff packets     |
+| Mechanical / rote edits (codemod, boilerplate)     | `mech`                   | `codex exec --profile mech`, or `/codex:rescue` with the lane's `--model`/`--effort` |
 | Small surgical edits (few lines, one file, config) | **Claude (orchestrator)**     | direct edit                                                                    |
 | Code review                                        | `review`                  | `codex exec --profile review --sandbox read-only review --base <branch>`   |
 | Stuck task recovery                                | `rescue`                  | `/codex:rescue` with the failure log                                           |

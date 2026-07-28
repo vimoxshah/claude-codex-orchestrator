@@ -27,8 +27,21 @@ Rules:
 1. **Select the profile CLAUDE-CODEX-ROUTING.md assigns the task class** — `--profile <name>`. Base config default (your base model / `high`) applies only when no profile is passed.
 2. **Sol = reasoning workhorse, Luna = fast mechanical lane, Terra = off the default path** (reroute target / cross-vendor 2nd opinion / benchmark candidate only). Planning and plan review are **not** a Codex lane — Claude owns them.
 3. **Effort override:** a profile sets the lane's default effort; bump per dispatch with `-c model_reasoning_effort="…"` (e.g. `mech` → medium for a larger batch). Inline `-c` wins over the profile.
-4. **If a profile/model/effort flag is rejected, retry once without it** (base defaults), then note the failure here so it's not repeated. Do not silently downgrade to Claude-implements.
-5. **Re-verify a model** when a lane errors: a quick `codex exec --profile <name> --skip-git-repo-check -` probe. If CLAUDE-CODEX-ROUTING.md references a profile whose file is missing, create it (mirror the table) or flag the mismatch — don't dispatch blind.
+4. **`/codex:rescue` cannot carry `--profile` — translate the lane, or lose it silently.** The rescue path runs through the Codex plugin's `codex-companion.mjs task`, whose flags are `[--background] [--write] [--resume-last|--resume|--fresh] [--model <model|spark>] [--effort <none|minimal|low|medium|high|xhigh>]`. There is **no `--profile`**. A lane name handed to that path is not rejected — it is *ignored*, and the run lands on the base default model while the report still reads as success. So when dispatching via `/codex:rescue`, pass the lane's **model + effort explicitly**:
+
+   | Lane       | `--model`   | `--effort` |
+   | ---------- | ----------- | ---------- |
+   | `daily`    | Sol model   | medium     |
+   | `hard`     | Sol model   | high       |
+   | `review`   | Sol model   | high       |
+   | `rescue`   | Sol model   | xhigh      |
+   | `mech`     | Luna model  | low        |
+   | `escalate` | Terra model | high       |
+
+   Reach for the direct-invoke path (`codex exec --profile <lane>`) when the profile file's **non-model** settings matter — `--sandbox read-only` for `review`, or anything else the `.config.toml` carries beyond model/effort. Your `~/.codex/<lane>.config.toml` files are the source of truth for the actual model ids; keep this table in sync with them.
+5. **A dispatcher must report the model + effort that actually served the run**, and say so plainly when it could not honour the requested lane. Silent downgrade to the base default is the failure mode this section exists to prevent — an unpinned run that produces good output is still a routing defect, because cost and latency were not what the routing table chose.
+6. **If a profile/model/effort flag is rejected, retry once without it** (base defaults), then note the failure here so it's not repeated. Do not silently downgrade to Claude-implements.
+7. **Re-verify a model** when a lane errors: a quick `codex exec --profile <name> --skip-git-repo-check -` probe. If CLAUDE-CODEX-ROUTING.md references a profile whose file is missing, create it (mirror the table) or flag the mismatch — don't dispatch blind.
 
 ## Why delegate (economics)
 
@@ -57,7 +70,7 @@ Claude (Fable/Opus) tokens are metered and expensive; Codex is flat-rate, and th
 
 ## Delegation protocol
 
-1. **Delegate via `/codex:rescue`** (the `codex:codex-rescue` sub-agent). Do not shell out to `codex exec` directly unless the rescue path is unavailable.
+1. **Delegate via `/codex:rescue`** (the `codex:codex-rescue` sub-agent) — but **carry the lane as `--model` + `--effort`, never as a profile name** (Model resolution rule 4: that path has no `--profile` and drops it silently). Shell out to `codex exec --profile <lane>` directly when the lane's profile file carries settings beyond model/effort that the run needs (e.g. `review`'s `--sandbox read-only`), or when the rescue path is unavailable. Either way the dispatch is lane-pinned on purpose — an unpinned dispatch is a defect, not a shortcut.
 2. **Every dispatched task gets a self-contained packet** — the receiving model has zero memory. All of these, or don't dispatch:
    - Goal + task description verbatim from the plan (PLAN.v2.md when one exists)
    - Acceptance criteria inline
@@ -73,7 +86,7 @@ Claude (Fable/Opus) tokens are metered and expensive; Codex is flat-rate, and th
 4. **Long/multi-file reviews run in the background.** Don't block the loop; poll and collect. Batch review requests — never one dispatch per file.
 5. **Worktree isolation** when tasks run in parallel: one worktree per independent task group; no task touches another's worktree. Use a consistent naming scheme (e.g. `.worktrees/<namespace>/<unit>`) so parallel tasks don't collide, and keep each dispatch's cwd stable within a stream.
 
-## Direct-invoke fallback (only when `/codex:rescue` is unavailable)
+## Direct-invoke path (when the lane needs its profile file, or `/codex:rescue` is unavailable)
 
 Shell out via a temp-file prompt — never inline-quote the packet. **Select the lane profile** CLAUDE-CODEX-ROUTING.md assigns (`--profile <name>`); omit it only for a base-default run (your base model / `high`). Bump effort or add fast-mode only when the lane needs a deviation:
 
@@ -176,6 +189,14 @@ Use it only when:
 - The round-trip savings outweigh losing per-sub-step diff visibility. You verify the **final merged diff** at the whole-order grain (Verification section above still applies in full) — the internal `reviewer` is a first pass, not your substitute.
 
 On timeout/failure, this lane falls back to the **single-packet lanes** (decompose into per-task `daily`/`mech` dispatches you drive directly) — never to Claude-implements. Fully reversible: delete `~/.codex/orchestrated.config.toml`.
+
+## Notes: the rescue path silently drops lane pinning
+
+Observed in practice, and worth knowing before you trust a lane assignment. A frozen mechanical work order was dispatched requesting the `mech` lane. The work came back correct — but **the lane never applied.** The Codex plugin's `codex-companion.mjs` has **no `--profile` flag at all**; its `task` command accepts only `--model <model|spark>` and `--effort <none|minimal|low|medium|high|xhigh>`. The profile name was neither honoured nor rejected — it was dropped, and the run executed on the base default model.
+
+This was a contradiction *inside this skill*: the delegation protocol named `/codex:rescue` as the default transport while model resolution required `--profile <name>`, and both cannot hold on that path. Every lane-pinned dispatch routed through rescue was therefore silently unpinned. Fixed by the lane → `--model`/`--effort` translation table in Model resolution rule 4, the dispatcher-reporting obligation in rule 5, and rule 1 stating when rescue vs. direct-invoke applies.
+
+The generalizable lesson: **a routing table is only real if the transport can carry it.** A lane that cannot survive the dispatch mechanism is decoration — and because output quality was unaffected, nothing failed loudly; only cost and latency silently diverged from what the table chose. Verify lane pinning by observation (the model the run reports), never by having asked for it.
 
 ## Notes: worktree session continuity
 
