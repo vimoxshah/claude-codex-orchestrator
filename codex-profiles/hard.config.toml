@@ -1,5 +1,0 @@
-# hard — hard / uncertain implementation
-# Model: gpt-5.6-sol — Sol, at high reasoning effort
-# Selected with:  codex exec --profile hard
-model = "gpt-5.6-sol"
-model_reasoning_effort = "high"

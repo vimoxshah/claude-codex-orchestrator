@@ -1,0 +1,4 @@
+# sol-implementer — toughest/highest-risk implementation (Sol · high)
+model = "gpt-5.6-sol"
+model_reasoning_effort = "high"
+service_tier = "default"

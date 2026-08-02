@@ -1,5 +1,0 @@
-# review — code review — run the dispatch with `--sandbox read-only`
-# Model: gpt-5.6-sol — Sol, at high reasoning effort
-# Selected with:  codex exec --profile review
-model = "gpt-5.6-sol"
-model_reasoning_effort = "high"

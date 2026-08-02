@@ -7,4 +7,4 @@
 # missing). The profile files override the model + effort per lane.
 
 model = "gpt-5.6-sol"               # default when no --profile is passed
-model_reasoning_effort = "medium"
+model_reasoning_effort = "high"

@@ -1,47 +1,71 @@
-# Codex profiles
+# Codex profiles and custom agents
 
-Complete, ready-to-run lane profiles for [`claude-codex-orchestrator`](../). Each file is a stock Codex **profile** — layered over your base `~/.codex/config.toml` and selected with `codex exec --profile <name>` (`codex --help` -> `--profile <CONFIG_PROFILE_V2>`, Codex 0.134.0+).
+Ready-to-run configuration for [`claude-codex-orchestrator`](../). Direct profiles layer over `~/.codex/config.toml` and are selected with `codex exec --profile <name>`. Custom agents are active only when `orchestrated.config.toml` enables `multi_agent_v2` for one invocation.
 
-## Install
+## Install without replacing the base config
+
+For an upgrade from the former six-profile / three-agent layout, move only the replaced files into a recoverable backup before copying the current set:
 
 ```bash
-cp *.config.toml ~/.codex/                                  # 6 lane profiles + opt-in orchestrated
-mkdir -p ~/.codex/agents && cp agents/*.toml ~/.codex/agents/   # orchestrated's 3 subagents
+legacy_dir=~/.codex/legacy-claude-codex-orchestrator
+mkdir -p "$legacy_dir/agents"
+
+for legacy_file in daily.config.toml hard.config.toml review.config.toml rescue.config.toml mech.config.toml escalate.config.toml; do
+  test ! -e ~/.codex/"$legacy_file" || mv ~/.codex/"$legacy_file" "$legacy_dir/"
+done
+
+for legacy_agent in fast-worker.toml impl-worker.toml reviewer.toml; do
+  test ! -e ~/.codex/agents/"$legacy_agent" || mv ~/.codex/agents/"$legacy_agent" "$legacy_dir/agents/"
+done
 ```
 
-Then make sure your base `~/.codex/config.toml` has a `model` set - see [`config.base.example.toml`](config.base.example.toml). `codex login` (ChatGPT sign-in) gives you the models below. That's it - copy and run.
+Install the current profiles and agents:
 
-## The models
+```bash
+cp *.config.toml ~/.codex/
+mkdir -p ~/.codex/agents
+cp agents/*.toml ~/.codex/agents/
+```
 
-These are OpenAI's three GPT-5.6 Codex models (ChatGPT sign-in). Each lane pins the right one:
+Merge [`config.base.example.toml`](config.base.example.toml) into the existing base only when its model keys are missing. Preserve providers, trust settings, hooks, MCP configuration, and unrelated user settings.
 
-| Profile | Model | Effort | Why |
-| --- | --- | --- | --- |
-| `daily` | `gpt-5.6-sol` | medium | Sol - complex, high-value work; the everyday driver |
-| `hard` | `gpt-5.6-sol` | high | Sol at high effort for hard / uncertain work |
-| `review` | `gpt-5.6-sol` | high | Sol for code review (read-only) |
-| `rescue` | `gpt-5.6-sol` | xhigh | Sol at max effort for stuck-task diagnosis |
-| `mech` | `gpt-5.6-luna` | low | Luna - fast, clear, repeatable mechanical work |
-| `escalate` | `gpt-5.6-terra` | high | Terra - a different model for an independent second opinion |
+## Direct profiles
 
-Valid `model_reasoning_effort` values: `minimal | low | medium | high | xhigh`.
+Use these for a single bounded Claude-to-Codex packet:
 
-## Orchestrated lane (opt-in, off by default)
-
-`orchestrated.config.toml` + the three files in [`agents/`](agents/) are a **separate, opt-in lane** — a single dispatch that hands a frozen implement→review chain to Codex's `multi_agent_v2`. The root coordinator (Sol · medium) routes to the subagents by reading their `description`:
-
-| Subagent | Model | Effort | Sandbox | Role |
+| Profile | Model | Effort | Tier | Role |
 | --- | --- | --- | --- | --- |
-| `fast-worker` | `gpt-5.6-luna` | medium | workspace-write | Fast mechanical impl — no design decision left to it |
-| `impl-worker` | `gpt-5.6-sol` | high | workspace-write | Reasoning impl — anything leaving a decision; tie-breaker |
-| `reviewer` | `gpt-5.6-sol` | high | read-only | Reviews the diff; cannot write or self-approve |
+| `luna-worker` | `gpt-5.6-luna` | max | default | Default fully specified executor |
+| `luna-fast-worker` | `gpt-5.6-luna` | max | fast | Urgent fully specified executor |
+| `terra-implementer` | `gpt-5.6-terra` | high | default | Localized implementation judgment |
+| `sol-implementer` | `gpt-5.6-sol` | high | default | Toughest/highest-risk implementation |
+| `sol-review` | `gpt-5.6-sol` | high | default | Review with `--sandbox read-only` |
+| `sol-rescue` | `gpt-5.6-sol` | xhigh | default | Stuck-task diagnosis |
 
-It stays inert unless you dispatch `codex exec --profile orchestrated` — the base config never enables the feature, so the six lanes above are unaffected. Fully reversible: delete `~/.codex/orchestrated.config.toml`. See [`../ROUTING.md`](../ROUTING.md) §"Delegated work-order lane" for when to reach for it.
+Use the Luna Fast profile only when latency materially matters; its service tier can consume credits faster.
 
-## Change a model
+## Orchestrated lane
 
-Edit the `model = "..."` line in any profile to use a different model your account exposes. Verify a model resolves with:
+Use `codex exec --profile orchestrated` only for a large frozen work order. Its Sol medium root chooses among:
+
+| Agent file | Agent name | Model | Effort | Tier | Sandbox |
+| --- | --- | --- | --- | --- | --- |
+| `luna-worker.toml` | `luna_worker` | `gpt-5.6-luna` | max | default | workspace-write |
+| `luna-fast-worker.toml` | `luna_fast_worker` | `gpt-5.6-luna` | max | fast | workspace-write |
+| `terra-implementer.toml` | `terra_implementer` | `gpt-5.6-terra` | high | default | workspace-write |
+| `sol-implementer.toml` | `sol-implementer` | `gpt-5.6-sol` | high | default | workspace-write |
+| `sol-reviewer.toml` | `sol-reviewer` | `gpt-5.6-sol` | high | default | read-only |
+
+`max_depth = 1` prevents workers from recursively spawning workers. `max_threads = 3` permits bounded parallelism. The feature remains off in the base configuration and every direct profile.
+
+## Validate
+
+Parse every TOML file, then ask the installed Codex version to load strict configuration:
 
 ```bash
-codex exec --model <name> --skip-git-repo-check -
+python3 -c 'import pathlib,tomllib; files=list(pathlib.Path("codex-profiles").rglob("*.toml")); [tomllib.loads(p.read_text()) for p in files]; print(f"parsed {len(files)} TOML files")'
+codex exec --strict-config --profile orchestrated --sandbox read-only --ephemeral \
+  "Reply exactly CONFIG_OK. Do not use tools or modify files."
 ```
+
+The smoke command consumes one model turn because `--help` exits before resolving the selected profile. The profile format and fields in this repository were validated against Codex CLI 0.142.4. Newer or older versions may reject model, effort, service-tier, or multi-agent fields; initialize the profile with `--strict-config` before dispatching.

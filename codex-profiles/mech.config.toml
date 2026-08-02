@@ -1,5 +1,0 @@
-# mech — mechanical / rote edits, codemods, boilerplate
-# Model: gpt-5.6-luna — Luna — fast, clear, repeatable work
-# Selected with:  codex exec --profile mech
-model = "gpt-5.6-luna"
-model_reasoning_effort = "low"

@@ -1,5 +1,0 @@
-# rescue — stuck-task deep diagnosis (fresh-eyes unstick)
-# Model: gpt-5.6-sol — Sol, at maximum reasoning effort
-# Selected with:  codex exec --profile rescue
-model = "gpt-5.6-sol"
-model_reasoning_effort = "xhigh"

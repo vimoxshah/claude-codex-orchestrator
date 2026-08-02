@@ -1,111 +1,128 @@
 # claude-codex-orchestrator
 
-> **Claude plans, decomposes, and verifies. Codex executes.**
-> A [Claude Code](https://claude.com/claude-code) skill that turns a two-model setup into an orchestrator/executor pipeline — you keep judgment on the expensive model and move the *typing* to a fast, flat-rate one.
+> **Claude plans and verifies. Luna handles most bounded execution, Terra handles implementation judgment, and Sol handles the toughest work.**
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
 ![Claude Code](https://img.shields.io/badge/Claude%20Code-skill-6366f1)
-![Executor](https://img.shields.io/badge/Codex-executor-10b981)
+![Codex](https://img.shields.io/badge/Codex-Luna%20%E2%86%92%20Terra%20%E2%86%92%20Sol-10b981)
 
 ![How claude-codex-orchestrator works](diagram.svg)
 
----
-
 ## Why
 
-Judgment tokens are expensive; execution tokens shouldn't be. Claude is strongest at the parts that decide whether the next hour is wasted — design, decomposition, spec-writing, and reviewing a diff. Codex is flat-rate and fast at *writing* code once the spec is frozen. So the split is simple:
+Claude is the orchestrator and accepting judge. Codex is the execution surface. The router spends the narrowest capable model on each frozen packet:
 
-> **Codex types. Claude thinks and verifies.**
+- **Luna Max** for most fully specified, deterministic implementation;
+- **Luna Max Fast** when latency materially matters;
+- **Terra High** when localized implementation judgment remains;
+- **Sol High** for architecture-sensitive, security, contract, concurrency, or other highest-risk work;
+- **Sol review/rescue** for read-only review and stuck-task diagnosis.
 
-## How it works — the loop
+Unresolved product and architecture decisions stay with Claude, as does final verification.
 
-1. **Plan & dispatch** — Claude decomposes the problem into small, frozen packets and hands each to Codex. A packet is self-contained: goal, acceptance criteria, file paths, non-goals, and the exact proof command. If you can't write the packet, the plan isn't ready.
-2. **Execute** — Codex writes the code, one profile per task class. It makes no design decisions of its own.
-3. **Return** — Codex hands back a diff and a report. The report is claims, not evidence.
-4. **Verify** — Claude treats the diff as ground truth: it re-runs every claimed check, watches for weakened tests, false completion, and scope creep, and reaches a verdict — VERIFIED, VERIFIED WITH CAVEATS, or REFUTED.
-5. **Escalate** — a packet that fails twice reroutes to a higher effort or a different model, carrying its failure log. Never a blind third retry.
+## The loop
 
-## Model lanes
+1. **Plan** — Claude resolves intent and decomposes the work.
+2. **Preflight** — each cold packet is decision-complete and at most 12 KiB; source stays in the worktree and is referenced by path and symbol.
+3. **Dispatch** — invoke one direct profile, or use the opt-in Sol-led `orchestrated` profile for a large frozen work order.
+4. **Execute** — Luna routes to Terra when a decision appears; Terra routes to Sol at a high-risk boundary.
+5. **Review and verify** — Codex may provide a read-only first review, but Claude inspects the diff and reruns the proof before accepting it.
 
-Each lane is a codex profile — a `~/.codex/<name>.config.toml` layered over your base config via `codex exec --profile <name>`. The ready-to-run profiles ship in [`codex-profiles/`](codex-profiles/); each pins one of OpenAI's three GPT-5.6 Codex models (Sol, Luna, Terra) and a per-lane reasoning effort. Copy them into `~/.codex/` and they run as-is — a ChatGPT Codex sign-in has all three.
+The bounded packet preflight prevents the repeated oversized handoff and guessed chunk-size loop reported in [issue #6](https://github.com/vimoxshah/claude-codex-orchestrator/issues/6).
 
-| Profile    | Model · Effort    | Use it for                            |
-| ---------- | ----------------- | ------------------------------------- |
-| `daily`    | `gpt-5.6-sol` medium   | Normal implementation — daily driver  |
-| `hard`     | `gpt-5.6-sol` high     | Hard / uncertain implementation       |
-| `review`   | `gpt-5.6-sol` high     | Code review (`--sandbox read-only`)   |
-| `rescue`   | `gpt-5.6-sol` xhigh    | Stuck-task deep diagnosis             |
-| `mech`     | `gpt-5.6-luna` low     | Mechanical / rote edits, codemods     |
-| `escalate` | `gpt-5.6-terra` high   | Escalation · 2nd opinion · benchmark  |
+## Direct profiles
 
-Sol does the heavy reasoning, Luna the fast mechanical work, Terra the independent second opinion. Planning and plan review are not a Codex lane — Claude owns them.
+| Profile | Model and effort | Tier | Use |
+| --- | --- | --- | --- |
+| `luna-worker` | `gpt-5.6-luna` max | default | Default fully specified executor |
+| `luna-fast-worker` | `gpt-5.6-luna` max | fast | Urgent fully specified executor |
+| `terra-implementer` | `gpt-5.6-terra` high | default | Localized implementation judgment |
+| `sol-implementer` | `gpt-5.6-sol` high | default | Toughest/highest-risk implementation |
+| `sol-review` | `gpt-5.6-sol` high | default | Read-only review |
+| `sol-rescue` | `gpt-5.6-sol` xhigh | default | Stuck-task diagnosis |
+
+For one packet, call the selected profile directly. Do not launch a Sol coordinator merely to spawn one worker.
+
+For a large frozen work order, `--profile orchestrated` activates a Sol coordinator that can route to five custom agents: `luna_worker`, `luna_fast_worker`, `terra_implementer`, `sol-implementer`, and `sol-reviewer`.
 
 ## Prerequisites
 
-1. **[Claude Code](https://claude.com/claude-code)** installed.
-2. **The Codex CLI** (OpenAI) — the `codex` binary on your `PATH`, authenticated with your account.
-3. **The official OpenAI Codex plugin for Claude Code** — it provides `/codex:setup` and the `codex:codex-rescue` sub-agent this skill dispatches to:
+1. [Claude Code](https://claude.com/claude-code).
+2. The OpenAI Codex CLI, authenticated with a ChatGPT Codex account.
+3. The official OpenAI Codex plugin for Claude Code if you want `/codex:setup` and `/codex:rescue`:
 
-   ```
+   ```text
    /plugin marketplace add openai/codex-plugin-cc
    /plugin install codex@openai-codex
    ```
 
-   Then restart Claude Code (or reload plugins) so the commands load.
+The normal Luna, Terra, and Sol implementation lanes use direct `codex exec --profile ...` invocation. The companion cannot carry a profile, service tier, or Luna's `max` effort, so use it only where the skill explicitly permits it.
 
-4. **One-shot setup** — paste this into Claude Code and let it drive:
+## Install
 
-   > Set up Codex inside this Claude Code environment. Use the official OpenAI Codex plugin that was just installed. Run `/codex:setup`. If Codex CLI is missing, install it. If Codex is installed but not authenticated, ask me to authenticate with my ChatGPT account. After auth is complete, verify that Codex works from inside Claude Code. Then confirm that the `codex:codex-rescue` sub-agent is available. Do not change any project code during setup.
-
-5. **Codex profiles** — copy the six lane profiles from [`codex-profiles/`](codex-profiles/) into `~/.codex/` (they pin OpenAI's Sol / Luna / Terra Codex models + a per-lane effort — ready to run). The opt-in `orchestrated` lane + its three `agents/` subagents ship alongside them (off by default; see the [install block](#install-the-skill) for the two `cp` lines). Make sure your base `~/.codex/config.toml` has a `model` set — see [`codex-profiles/config.base.example.toml`](codex-profiles/config.base.example.toml).
-
-## Install the skill
+When upgrading from the former `daily` / `hard` / `mech` layout, move only its nine replaced files out of Codex discovery first. This backup is recoverable and leaves every unrelated setting untouched:
 
 ```bash
-mkdir -p ~/.claude/skills/claude-codex-orchestrator
-cp SKILL.md ~/.claude/skills/claude-codex-orchestrator/SKILL.md
-cp ROUTING.md ~/.claude/CLAUDE-CODEX-ROUTING.md   # then edit to taste
-cp codex-profiles/*.config.toml ~/.codex/          # 6 lane profiles + opt-in orchestrated (Sol / Luna / Terra + effort)
-mkdir -p ~/.codex/agents && cp codex-profiles/agents/*.toml ~/.codex/agents/   # orchestrated's 3 subagents (only active under --profile orchestrated)
+legacy_dir=~/.codex/legacy-claude-codex-orchestrator
+mkdir -p "$legacy_dir/agents"
+
+for legacy_file in daily.config.toml hard.config.toml review.config.toml rescue.config.toml mech.config.toml escalate.config.toml; do
+  test ! -e ~/.codex/"$legacy_file" || mv ~/.codex/"$legacy_file" "$legacy_dir/"
+done
+
+for legacy_agent in fast-worker.toml impl-worker.toml reviewer.toml; do
+  test ! -e ~/.codex/agents/"$legacy_agent" || mv ~/.codex/agents/"$legacy_agent" "$legacy_dir/agents/"
+done
 ```
 
-A per-repo `<repo>/CLAUDE-CODEX-ROUTING.md` overrides the global one wholesale. Full contract in [`SKILL.md`](SKILL.md); the dispatch table lives in [`ROUTING.md`](ROUTING.md).
+Then install the current files:
 
-## Examples — how orchestration plays out
+```bash
+mkdir -p ~/.claude/skills/codex-orchestrator
+cp SKILL.md ~/.claude/skills/codex-orchestrator/SKILL.md
+cp ROUTING.md ~/.claude/CLAUDE-CODEX-ROUTING.md
 
-Each example is the same loop; only the lane and the proof change.
+cp codex-profiles/*.config.toml ~/.codex/
+mkdir -p ~/.codex/agents
+cp codex-profiles/agents/*.toml ~/.codex/agents/
+```
 
-### 1 · Build a feature from a spec
-**You:** "Implement the CSV export endpoint per the spec."
-**Claude:** decomposes into packets (route → serializer → tests), freezes each, dispatches to `daily` (or `hard` if the logic is gnarly). Codex writes each packet. Claude re-runs the tests, checks the touched-file set against the packet's scope, and accepts only what reproduces.
+Merge the two keys from [`codex-profiles/config.base.example.toml`](codex-profiles/config.base.example.toml) only when they are missing; do not replace the rest of `~/.codex/config.toml`.
 
-### 2 · Fix a bug with a known repro
-**You:** "Users with no avatar 500 on `/profile` — here's the repro."
-**Claude:** writes a packet with the repro *as the proof command* and dispatches to `daily`. Codex fixes it and adds a regression test. Claude **re-runs the repro itself** to confirm it's green, and diffs the test file to make sure no assertion was weakened to force a pass.
+A repository-local `CLAUDE-CODEX-ROUTING.md` overrides the global routing policy wholesale. The complete mechanics live in [`SKILL.md`](SKILL.md), and the installable global policy is [`ROUTING.md`](ROUTING.md).
 
-### 3 · Mechanical migration across many files
-**You:** "Rename `getUser()` → `fetchUser()` everywhere and update call sites."
-**Claude:** pure rote, no design → the cheap `mech` lane. Codex runs the codemod. Claude verifies the build is green and nothing outside the rename changed.
+## Examples
 
-### 4 · Stuck task — deep diagnosis
-**You:** "This test has failed three times and I can't see why."
-**Claude:** `rescue` (xhigh) for a fresh-eyes root-cause pass. Codex proves the cause with evidence before proposing a fix; Claude re-runs to confirm.
+### Frozen mechanical migration
 
-### 5 · Automatic escalation
-A `daily` packet fails its acceptance criteria twice → Claude reroutes to `hard` or `escalate` — a different model, not just more retries — carrying the failure log.
+"Rename `getUser()` to `fetchUser()` everywhere and update call sites" has no remaining design decision. Claude prepares one bounded packet and dispatches `luna-worker`. If latency materially matters, it selects `luna-fast-worker` instead.
+
+### Feature with localized judgment
+
+"Implement the planned CSV export across these files" may leave serializer and error-handling choices inside an existing contract. Claude dispatches `terra-implementer` and verifies the resulting diff and tests.
+
+### Highest-risk implementation
+
+A public API contract, auth boundary, or distributed coordination change routes to `sol-implementer` only after Claude freezes the intended contract.
+
+### Large frozen work order
+
+Claude sends one bounded orchestration packet through `--profile orchestrated`. The Sol coordinator forwards exact sub-packets to Luna, Terra, or Sol, requests `sol-reviewer`, and assembles. Claude still gives the final verdict.
+
+### Oversized handoff
+
+Claude writes the packet once, measures it locally, replaces pasted source and logs with file locators, and semantically splits it if necessary. It never calls Codex repeatedly with guessed chunk sizes.
 
 ## Design principles
 
-- **The diff is ground truth; the report is not.** Nothing is believed that wasn't observed.
-- **Decompose before delegating.** A large task becomes several focused packets with review between each — never one mega-prompt.
-- **Judgment never leaves Claude.** If writing the packet *forces* the decisions, that's design — keep it.
-- **A stall is never a cue for Claude to quietly do the whole job.** Timeouts and failures follow a defined ladder.
+- **Decision-complete, not source-complete.** Codex reads the worktree.
+- **Luna by default for frozen execution.** Terra handles judgment; Sol handles the highest risk.
+- **The transport must carry the lane.** Report the model, effort, and service tier actually used.
+- **The diff is ground truth.** Executor reports are claims until Claude reproduces them.
+- **No blind third retry.** Escalate with evidence or decompose.
+- **Publication authority stays explicit.** Workers do not commit, push, release, or mutate external systems unless separately authorized.
 
-## Notes
-
-- This is **separate from** the Claude-native router ([`claude-router`](https://github.com/vimoxshah/claude-router), for routing across Claude model tiers) — never mix the two mechanisms.
-- Dispatch goes through the plugin's `/codex:rescue` command by default; the skill also documents a direct `codex exec` path. **`/codex:rescue` has no `--profile`** (its companion accepts only `--model` / `--effort`), so a lane dispatched that way must be translated to its model + effort pair — otherwise the profile name is silently ignored and the run falls back to your base model. The skill carries the translation table; use direct `codex exec --profile <lane>` when the profile file's non-model settings (e.g. a read-only sandbox) matter.
-- Lanes ship pinned to OpenAI's GPT-5.6 Codex models — **Sol** / **Luna** / **Terra** (a ChatGPT Codex sign-in has all three). If you change a lane's model, verify it resolves with a quick `codex exec --model <name>` probe.
+This project is separate from [`claude-router`](https://github.com/vimoxshah/claude-router), which routes across Claude model tiers.
 
 ## License
 
