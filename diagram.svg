@@ -18,10 +18,10 @@
   <rect x="60" y="144" width="340" height="150" rx="10" fill="#ffffff" stroke="#c7d2fe"/>
   <text x="76" y="170" font-size="13.5" font-weight="700" fill="#4338ca">①  Plan &amp; dispatch</text>
   <text x="76" y="195" font-size="12" fill="#475569">Understand the problem · design the approach</text>
-  <text x="76" y="215" font-size="12" fill="#475569">Decompose into small, frozen packets</text>
-  <text x="76" y="235" font-size="12" fill="#475569">Packet = goal · acceptance criteria</text>
-  <text x="76" y="253" font-size="12" fill="#475569">· non-goals · proof command · conduct rules</text>
-  <text x="76" y="278" font-size="11.5" font-style="italic" fill="#94a3b8">Design &amp; judgment never leave this box</text>
+  <text x="76" y="215" font-size="12" fill="#475569">Decompose into bounded, frozen packets</text>
+  <text x="76" y="235" font-size="12" fill="#475569">Packet ≤ 12 KiB · goal · acceptance criteria</text>
+  <text x="76" y="253" font-size="12" fill="#475569">· paths · non-goals · proof · conduct rules</text>
+  <text x="76" y="278" font-size="11.5" font-style="italic" fill="#94a3b8">Unresolved product &amp; architecture decisions stay here</text>
 
   <!-- Verify -->
   <rect x="60" y="306" width="340" height="246" rx="10" fill="#ffffff" stroke="#c7d2fe"/>
@@ -48,14 +48,14 @@
 
   <!-- lane chips -->
   <g font-size="11" font-weight="700" fill="#065f46" text-anchor="middle">
-    <rect x="540" y="296" width="110" height="30" rx="8" fill="#d1fae5" stroke="#10b981"/><text x="595" y="315">daily · med</text>
-    <rect x="655" y="296" width="110" height="30" rx="8" fill="#d1fae5" stroke="#10b981"/><text x="710" y="315">hard · high</text>
-    <rect x="770" y="296" width="110" height="30" rx="8" fill="#d1fae5" stroke="#10b981"/><text x="825" y="315">review · high</text>
-    <rect x="540" y="338" width="110" height="30" rx="8" fill="#d1fae5" stroke="#10b981"/><text x="595" y="357">rescue · xhigh</text>
-    <rect x="655" y="338" width="110" height="30" rx="8" fill="#d1fae5" stroke="#10b981"/><text x="710" y="357">mech · low</text>
-    <rect x="770" y="338" width="110" height="30" rx="8" fill="#d1fae5" stroke="#10b981"/><text x="825" y="357">escalate · high</text>
+    <rect x="540" y="296" width="110" height="30" rx="8" fill="#d1fae5" stroke="#10b981"/><text x="595" y="315">Luna · max</text>
+    <rect x="655" y="296" width="110" height="30" rx="8" fill="#d1fae5" stroke="#10b981"/><text x="710" y="315">Luna Fast · max</text>
+    <rect x="770" y="296" width="110" height="30" rx="8" fill="#d1fae5" stroke="#10b981"/><text x="825" y="315">Terra · high</text>
+    <rect x="540" y="338" width="110" height="30" rx="8" fill="#d1fae5" stroke="#10b981"/><text x="595" y="357">Sol · high</text>
+    <rect x="655" y="338" width="110" height="30" rx="8" fill="#d1fae5" stroke="#10b981"/><text x="710" y="357">review · high</text>
+    <rect x="770" y="338" width="110" height="30" rx="8" fill="#d1fae5" stroke="#10b981"/><text x="825" y="357">rescue · xhigh</text>
   </g>
-  <text x="710" y="398" text-anchor="middle" font-size="11.5" font-style="italic" fill="#64748b">codex profiles you define — swap in your own model per tier</text>
+  <text x="710" y="398" text-anchor="middle" font-size="11.5" font-style="italic" fill="#64748b">Luna default · Terra for judgment · Sol for highest risk</text>
   <text x="710" y="424" text-anchor="middle" font-size="11.5" fill="#475569">Each profile = a ~/.codex/&lt;name&gt;.config.toml</text>
 
   <!-- arrows -->

@@ -1,5 +1,0 @@
-# daily — normal implementation, the everyday driver
-# Model: gpt-5.6-sol — OpenAI's Codex model for complex, high-value work
-# Selected with:  codex exec --profile daily
-model = "gpt-5.6-sol"
-model_reasoning_effort = "medium"
